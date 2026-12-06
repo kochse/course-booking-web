@@ -1,25 +1,75 @@
 <script lang="ts">
-  import { store } from "$lib/store.svelte";
+  import { onMount } from "svelte";
+  import { API_BASE, store } from "$lib/store.svelte";
 
-  let mode = $state<"login" | "register">("login");
+  let mode = $state<"login" | "register" | "forgot" | "reset">("login");
   let identifier = $state("");
   let username = $state("");
   let name = $state("");
   let email = $state("");
   let password = $state("");
+  let resetToken = $state("");
+  let infoMsg = $state<string | null>(null);
   let busy = $state(false);
   let errorMsg = $state<string | null>(null);
+
+  onMount(() => {
+    const params = new URLSearchParams(window.location.search);
+    const rt = params.get("reset_token")?.trim();
+    if (rt) {
+      resetToken = rt;
+      mode = "reset";
+      store.openAuthModal();
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  });
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
     errorMsg = null;
+    infoMsg = null;
     if (mode === "login") {
       const res = await store.loginWithPassword(identifier, password);
       if (!res.ok) errorMsg = res.error ?? "Anmeldung fehlgeschlagen";
-    } else {
+    } else if (mode === "register") {
       const res = await store.registerWithPassword({ username, password, name, email });
       if (!res.ok) errorMsg = res.error ?? "Registrierung fehlgeschlagen";
+    } else if (mode === "forgot") {
+      try {
+        const res = await fetch(`${API_BASE}/api/client-auth/forgot-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+        if (!res.ok) {
+          errorMsg = data.error ?? "Anfrage fehlgeschlagen.";
+        } else {
+          infoMsg = data.message ?? "Reset-Link wurde per E-Mail gesendet.";
+        }
+      } catch {
+        errorMsg = "Netzwerkfehler.";
+      }
+    } else if (mode === "reset") {
+      try {
+        const res = await fetch(`${API_BASE}/api/client-auth/reset-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: resetToken, newPassword: password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          errorMsg = data.error ?? "Passwort konnte nicht zurueckgesetzt werden.";
+        } else {
+          password = "";
+          resetToken = "";
+          mode = "login";
+          infoMsg = "Passwort erfolgreich aktualisiert! Du kannst dich jetzt anmelden.";
+        }
+      } catch {
+        errorMsg = "Netzwerkfehler.";
+      }
     }
     busy = false;
   }
@@ -98,7 +148,7 @@
               bind:value={identifier}
             />
           </label>
-        {:else}
+        {:else if mode === "register"}
           <label>
             Benutzername
             <input
@@ -118,26 +168,73 @@
             E-Mail-Adresse (für Buchungsbestätigungen)
             <input type="email" required placeholder="max@beispiel.de" bind:value={email} />
           </label>
+        {:else if mode === "forgot"}
+          <label>
+            E-Mail-Adresse deines Kontos
+            <input type="email" required placeholder="max@beispiel.de" bind:value={email} />
+          </label>
+        {:else}
+          <label>
+            Neues Passwort (mind. 8 Zeichen)
+            <input
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="Neues Passwort eingeben"
+              bind:value={password}
+            />
+          </label>
         {/if}
 
-        <label>
-          Passwort
-          <input
-            type="password"
-            required
-            minlength="6"
-            autocomplete={mode === "login" ? "current-password" : "new-password"}
-            placeholder="Mindestens 6 Zeichen"
-            bind:value={password}
-          />
-        </label>
+        {#if mode === "login" || mode === "register"}
+          <label>
+            Passwort
+            <input
+              type="password"
+              required
+              minlength="6"
+              autocomplete={mode === "login" ? "current-password" : "new-password"}
+              placeholder="Mindestens 6 Zeichen"
+              bind:value={password}
+            />
+          </label>
+        {/if}
+
+        {#if mode === "login"}
+          <button
+            type="button"
+            onclick={() => {
+              mode = "forgot";
+              errorMsg = null;
+              infoMsg = null;
+            }}
+            style="align-self:flex-end;background:none;border:none;color:var(--primary);font-size:12px;font-weight:700;cursor:pointer;padding:0;"
+          >
+            Passwort vergessen?
+          </button>
+        {/if}
+
+        {#if infoMsg}
+          <div style="background:var(--success-bg);color:var(--success);padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;">
+            {infoMsg}
+          </div>
+        {/if}
 
         {#if errorMsg}
           <div class="error">{errorMsg}</div>
         {/if}
 
         <button type="submit" class="submit-btn" disabled={busy}>
-          {busy ? "Bitte warten…" : mode === "login" ? "Mit Passwort anmelden" : "Konto erstellen"}
+          {busy
+            ? "Bitte warten…"
+            : mode === "login"
+              ? "Mit Passwort anmelden"
+              : mode === "register"
+                ? "Konto erstellen"
+                : mode === "forgot"
+                  ? "Reset-Link per E-Mail senden"
+                  : "Neues Passwort speichern"}
         </button>
       </form>
     </div>

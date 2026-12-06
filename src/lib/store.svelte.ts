@@ -13,6 +13,16 @@ export interface CourseSession {
   availableSeats: number;
 }
 
+export interface CourseReview {
+  id: string;
+  courseId: string;
+  authorName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  isMine: boolean;
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -654,6 +664,43 @@ class KursWeltStore {
     }
   }
 
+  async validateCoupon(
+    code: string,
+    amountEur: number,
+  ): Promise<{
+    ok: boolean;
+    code?: string;
+    discountEur?: number;
+    finalAmountEur?: number;
+    error?: string;
+  }> {
+    try {
+      const res = await fetch(`${API_BASE}/api/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, amountEur }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        valid?: boolean;
+        code?: string;
+        discountEur?: number;
+        finalAmountEur?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.valid) {
+        return { ok: false, error: data.error || "Gutscheincode ungültig." };
+      }
+      return {
+        ok: true,
+        code: data.code,
+        discountEur: data.discountEur ?? 0,
+        finalAmountEur: data.finalAmountEur ?? amountEur,
+      };
+    } catch {
+      return { ok: false, error: "Gutschein konnte nicht geprüft werden." };
+    }
+  }
+
   async startStripeCheckout(payload: {
     courseId: string;
     sessionId: string;
@@ -661,7 +708,8 @@ class KursWeltStore {
     participantEmail: string;
     seatCount: number;
     notes: string;
-  }): Promise<{ ok: boolean; error?: string }> {
+    couponCode?: string;
+  }): Promise<{ ok: boolean; freeBooking?: boolean; error?: string }> {
     if (!this.user) {
       return { ok: false, error: "Bitte melde dich zuerst an." };
     }
@@ -677,8 +725,24 @@ class KursWeltStore {
           returnOrigin: browser ? window.location.origin : undefined,
         }),
       });
-      const data = (await res.json()) as { checkoutUrl?: string; error?: string };
-      if (!res.ok || !data.checkoutUrl) {
+      const data = (await res.json()) as {
+        checkoutUrl?: string;
+        freeBooking?: boolean;
+        booking?: Booking;
+        error?: string;
+      };
+      if (!res.ok) {
+        return { ok: false, error: data.error || "Stripe Checkout fehlgeschlagen." };
+      }
+      if (data.freeBooking) {
+        await this.refresh();
+        this.showToast(
+          `Buchung ${data.booking?.bookingCode ?? ""} kostenlos per Gutschein bestätigt!`,
+        );
+        if (browser) window.location.href = "/bookings";
+        return { ok: true, freeBooking: true };
+      }
+      if (!data.checkoutUrl) {
         return { ok: false, error: data.error || "Stripe Checkout fehlgeschlagen." };
       }
       window.location.href = data.checkoutUrl;
@@ -732,6 +796,99 @@ class KursWeltStore {
     } catch {
       this.showToast("Stornierung fehlgeschlagen");
     }
+  }
+
+  async rescheduleBooking(
+    bookingId: string,
+    sessionId: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user?.token) {
+      return { ok: false, error: "Bitte melde dich an." };
+    }
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/bookings/${encodeURIComponent(bookingId)}/reschedule`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${this.user.token}`,
+          },
+          body: JSON.stringify({ sessionId }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        return { ok: false, error: data.error || "Umbuchung fehlgeschlagen." };
+      }
+      await this.refresh();
+      this.showToast("Buchung erfolgreich auf neuen Termin umgebucht!");
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Netzwerkfehler bei der Umbuchung." };
+    }
+  }
+
+  async fetchCourseReviews(courseId: string): Promise<{
+    reviews: CourseReview[];
+    averageRating: number;
+    reviewCount: number;
+    canReview: boolean;
+  }> {
+    try {
+      const headers: Record<string, string> = {};
+      if (this.user?.token) {
+        headers.Authorization = `Bearer ${this.user.token}`;
+      }
+      const res = await fetch(`${API_BASE}/api/courses/${encodeURIComponent(courseId)}/reviews`, {
+        headers,
+      });
+      if (!res.ok) {
+        return { reviews: [], averageRating: 0, reviewCount: 0, canReview: false };
+      }
+      return (await res.json()) as {
+        reviews: CourseReview[];
+        averageRating: number;
+        reviewCount: number;
+        canReview: boolean;
+      };
+    } catch {
+      return { reviews: [], averageRating: 0, reviewCount: 0, canReview: false };
+    }
+  }
+
+  async submitCourseReview(
+    courseId: string,
+    rating: number,
+    comment: string,
+  ): Promise<{ reviews: CourseReview[]; averageRating: number; reviewCount: number }> {
+    if (!this.user?.token) {
+      throw new Error("Bitte melde dich an, um eine Bewertung abzugeben.");
+    }
+    const res = await fetch(`${API_BASE}/api/courses/${encodeURIComponent(courseId)}/reviews`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.user.token}`,
+      },
+      body: JSON.stringify({ rating, comment }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      reviews?: CourseReview[];
+      averageRating?: number;
+      reviewCount?: number;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error || "Bewertung konnte nicht gespeichert werden.");
+    }
+    await this.refresh();
+    this.showToast("Vielen Dank für deine Bewertung!");
+    return {
+      reviews: data.reviews ?? [],
+      averageRating: data.averageRating ?? 0,
+      reviewCount: data.reviewCount ?? 0,
+    };
   }
 
   showToast(msg: string) {

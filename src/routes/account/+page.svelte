@@ -1,8 +1,20 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type AccountOverview, store } from "$lib/store.svelte";
+  import { API_BASE, type AccountOverview, store } from "$lib/store.svelte";
+
+  interface UserNotification {
+    id: string;
+    title: string;
+    body: string;
+    category: string;
+    read: boolean;
+    createdAt: string;
+  }
 
   let overview = $state<AccountOverview | null>(null);
+  let notifications = $state<UserNotification[]>([]);
+  let unreadCount = $state(0);
+  let verifyBusy = $state(false);
   let loading = $state(true);
 
   let name = $state("");
@@ -31,12 +43,60 @@
       name = data.user.name;
       username = data.user.username ?? "";
     }
+    if (store.user?.token) {
+      try {
+        const nRes = await fetch(`${API_BASE}/api/notifications`, {
+          headers: { Authorization: `Bearer ${store.user.token}` },
+        });
+        if (nRes.ok) {
+          const nData = (await nRes.json()) as {
+            notifications: UserNotification[];
+            unreadCount: number;
+          };
+          notifications = nData.notifications ?? [];
+          unreadCount = nData.unreadCount ?? 0;
+        }
+      } catch {
+        // ignore
+      }
+    }
     loading = false;
   }
 
   onMount(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verified") === "1") {
+      store.showToast("E-Mail-Adresse erfolgreich bestätigt!");
+      window.history.replaceState({}, "", "/account");
+    }
     void load();
   });
+
+  async function requestEmailVerification() {
+    if (!store.user?.token || verifyBusy) return;
+    verifyBusy = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/client-auth/request-verification`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${store.user.token}` },
+      });
+      if (res.ok) {
+        store.showToast("Bestätigungs-E-Mail wurde in die Queue gestellt!");
+      }
+    } finally {
+      verifyBusy = false;
+    }
+  }
+
+  async function markNotificationsRead() {
+    if (!store.user?.token) return;
+    await fetch(`${API_BASE}/api/notifications/read-all`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${store.user.token}` },
+    });
+    notifications = notifications.map((n) => ({ ...n, read: true }));
+    unreadCount = 0;
+  }
 
   $effect(() => {
     if (store.user?.token) {
@@ -123,7 +183,17 @@
     <!-- Profil -->
     <section class="card">
       <h2>Profil</h2>
-      <p class="meta">E-Mail: <strong>{overview.user.email}</strong></p>
+      <p class="meta">
+        E-Mail: <strong>{overview.user.email}</strong>
+        <button
+          type="button"
+          onclick={requestEmailVerification}
+          disabled={verifyBusy}
+          style="margin-left:8px;padding:3px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-variant);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;"
+        >
+          {verifyBusy ? "Sende…" : "E-Mail bestätigen"}
+        </button>
+      </p>
 
       <form onsubmit={saveProfile} class="form">
         <label>
@@ -146,6 +216,37 @@
           {profileBusy ? "Speichere…" : "Profil speichern"}
         </button>
       </form>
+    </section>
+
+    <!-- Benachrichtigungen -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Benachrichtigungen ({unreadCount} ungelesen)</h2>
+          <p class="meta">Buchungsbestätigungen, Wartelisten-Updates &amp; Kurs-Erinnerungen</p>
+        </div>
+        {#if unreadCount > 0}
+          <button type="button" class="primary-btn small" onclick={markNotificationsRead}>
+            Alle gelesen
+          </button>
+        {/if}
+      </div>
+
+      {#if notifications.length === 0}
+        <div class="sub-empty">Aktuell keine Benachrichtigungen vorhanden.</div>
+      {:else}
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          {#each notifications as n (n.id)}
+            <div
+              style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:{n.read ? 'var(--bg)' : 'var(--primary-soft)'};"
+            >
+              <strong style="display:block;font-size:13px;">{n.title}</strong>
+              <p style="margin:3px 0 4px;font-size:12px;color:var(--text-muted);">{n.body}</p>
+              <small style="font-size:11px;color:var(--text-muted);">{n.createdAt.slice(0, 16)}</small>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </section>
 
     <!-- Passkey-Manager -->

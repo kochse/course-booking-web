@@ -16,8 +16,20 @@
   let course = $derived(store.courseById(courseId));
   let bookmarked = $derived(course ? store.isBookmarked(course.id) : false);
 
+  interface CourseMaterial {
+    id: string;
+    courseId: string;
+    title: string;
+    fileName: string;
+    contentType: string;
+    sizeBytes: number;
+    createdAt: string;
+  }
+
   let reviews = $state<CourseReview[]>([]);
   let canReview = $state(false);
+  let materials = $state<CourseMaterial[]>([]);
+  let canDownloadMaterials = $state(false);
   let myRating = $state(5);
   let myComment = $state("");
   let reviewBusy = $state(false);
@@ -38,6 +50,17 @@
           myRating = mine.rating;
           myComment = mine.comment;
         }
+      }
+      const matRes = await fetch(`${API_BASE}/api/courses/${encodeURIComponent(id)}/materials`, {
+        headers,
+      });
+      if (matRes.ok) {
+        const mData = (await matRes.json()) as {
+          materials: CourseMaterial[];
+          canDownload: boolean;
+        };
+        materials = mData.materials ?? [];
+        canDownloadMaterials = Boolean(mData.canDownload);
       }
     } catch {
       // ignore
@@ -86,8 +109,17 @@
   let email = $state<string>("");
   let seatCount = $state<number>(1);
   let notes = $state<string>("");
+  let couponInput = $state<string>("");
+  let appliedCoupon = $state<{ code: string; discountEur: number } | null>(null);
+  let couponError = $state<string | null>(null);
+  let couponBusy = $state<boolean>(false);
   let submitting = $state<boolean>(false);
   let formError = $state<string | null>(null);
+
+  let rawTotalEur = $derived((course?.priceEur ?? 0) * seatCount);
+  let finalTotalEur = $derived(
+    Math.max(0, rawTotalEur - (appliedCoupon?.discountEur ?? 0)),
+  );
 
   $effect(() => {
     if (course && !selectedSessionId) {
@@ -118,8 +150,26 @@
     email = store.user.email;
     seatCount = 1;
     notes = "";
+    couponInput = "";
+    appliedCoupon = null;
+    couponError = null;
     formError = null;
     showBookingModal = true;
+  }
+
+  async function applyCoupon() {
+    if (!couponInput.trim() || !course) return;
+    couponBusy = true;
+    couponError = null;
+    const res = await store.validateCoupon(couponInput.trim(), rawTotalEur);
+    couponBusy = false;
+    if (!res.ok || !res.code) {
+      appliedCoupon = null;
+      couponError = res.error ?? "Gutscheincode ungültig.";
+    } else {
+      appliedCoupon = { code: res.code, discountEur: res.discountEur ?? 0 };
+      couponError = null;
+    }
   }
 
   async function submitCheckout(e: SubmitEvent) {
@@ -134,6 +184,7 @@
       participantEmail: email,
       seatCount,
       notes,
+      couponCode: appliedCoupon?.code,
     });
     submitting = false;
     if (!res.ok) {
@@ -206,6 +257,40 @@
           </ul>
         </section>
 
+        {#if materials.length > 0}
+          <section class="card-section">
+            <h2>Kursunterlagen ({materials.length})</h2>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+              {#each materials as mat (mat.id)}
+                <div
+                  style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);"
+                >
+                  <div>
+                    <strong style="display:block;font-size:14px;">{mat.title}</strong>
+                    <small style="color:var(--text-muted);font-size:12px;">
+                      {mat.fileName} &middot; {(mat.sizeBytes / 1024).toFixed(1)} KB
+                    </small>
+                  </div>
+                  {#if canDownloadMaterials}
+                    <a
+                      href="{API_BASE}/api/courses/{encodeURIComponent(course.id)}/materials/{encodeURIComponent(mat.id)}/download?token={encodeURIComponent(store.user?.token ?? '')}"
+                      style="padding:7px 12px;border-radius:10px;background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:700;text-decoration:none;"
+                    >
+                      Download
+                    </a>
+                  {:else}
+                    <span
+                      style="font-size:11px;font-weight:700;color:var(--text-muted);padding:5px 10px;border-radius:8px;background:var(--surface-variant);"
+                    >
+                      Nach Buchung verfügbar
+                    </span>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          </section>
+        {/if}
+
         <section class="card-section">
           <h2>Teilnehmer-Bewertungen ({reviews.length})</h2>
 
@@ -239,7 +324,7 @@
             </form>
           {:else}
             <p class="review-hint">
-              Nur verifizierte Teilnehmende mit bestätigter Buchung können diesen Kurs bewerten.
+              Bewertungen sind nach Abschluss deiner Teilnahme am Kurs möglich.
             </p>
           {/if}
 
@@ -384,19 +469,48 @@
             <input type="text" bind:value={notes} placeholder="Optionale Nachricht" />
           </label>
 
+          <label>
+            Gutscheincode (optional)
+            <div style="display:flex;gap:8px;">
+              <input
+                type="text"
+                bind:value={couponInput}
+                placeholder="z. B. EARLYBIRD20"
+                style="flex:1;text-transform:uppercase;"
+              />
+              <button
+                type="button"
+                onclick={applyCoupon}
+                disabled={couponBusy || !couponInput.trim()}
+                style="padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-variant);color:var(--text);font-weight:700;cursor:pointer;"
+              >
+                {couponBusy ? "…" : "Einlösen"}
+              </button>
+            </div>
+            {#if couponError}
+              <small style="color:var(--error);font-weight:600;">{couponError}</small>
+            {:else if appliedCoupon}
+              <small style="color:var(--success);font-weight:700;">
+                ✓ Gutschein {appliedCoupon.code} aktiv (−{appliedCoupon.discountEur} €)
+              </small>
+            {/if}
+          </label>
+
           {#if formError}
             <div class="error-box">{formError}</div>
           {/if}
 
           <div class="total-row">
             <span>Gesamtbetrag</span>
-            <strong>{course.priceEur * seatCount} €</strong>
+            <strong>{finalTotalEur} €</strong>
           </div>
 
           <button type="submit" class="stripe-btn" disabled={submitting}>
             {submitting
-              ? "Weiterleitung zu Stripe…"
-              : `Mit Stripe bezahlen (${course.priceEur * seatCount} €)`}
+              ? "Wird verarbeitet…"
+              : finalTotalEur === 0
+                ? "Kostenlos per Gutschein buchen (0 €)"
+                : `Mit Stripe bezahlen (${finalTotalEur} €)`}
           </button>
         </form>
       </div>
