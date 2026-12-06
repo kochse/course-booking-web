@@ -1,0 +1,10 @@
+{
+  "name": "KursWelt — Workshops & Live-Kurse",
+  "short_name": "KursWelt",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "de",
+  "description": "Entdecke praxisnahe Workshops & Live-Kurse und buche direkt mit Google Login & Stripe."
+}

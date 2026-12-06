@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# SvelteKit & build outputs
+.svelte-kit/
+build/
+dist/
+.deploy/
+.wrangler/
+
+# Environment & secrets
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
