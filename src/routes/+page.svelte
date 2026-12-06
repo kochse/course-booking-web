@@ -11,21 +11,13 @@
     <h1>Entdecke praxisnahe Workshops &amp; Live-Kurse</h1>
     <p>Buche deinen nächsten Kursplatz direkt online und bezahle sicher mit Stripe.</p>
   </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-    <button
-      type="button"
-      class="login-banner-btn"
-      style="background:linear-gradient(135deg,#1d4ed8,#7c3aed);"
-      onclick={() => (showAiAdvisor = true)}
-    >
-      ✨ KI-Kursberater
-    </button>
-    {#if !store.user}
-      <button type="button" class="login-banner-btn" onclick={() => store.openAuthModal()}>
-        Anmelden (Google · Passwort · Passkey)
-      </button>
-    {/if}
-  </div>
+  <button
+    type="button"
+    class="ai-gradient-btn"
+    onclick={() => (showAiAdvisor = true)}
+  >
+    ✨ KI-Kursberater fragen
+  </button>
 </section>
 
 <AiAdvisorModal bind:open={showAiAdvisor} />
@@ -131,15 +123,16 @@
     font-size: 14px;
     color: var(--text-muted);
   }
-  .login-banner-btn {
-    background: var(--primary);
-    color: var(--on-primary);
+  .ai-gradient-btn {
+    background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+    color: #ffffff;
     border: none;
-    padding: 10px 16px;
-    border-radius: 12px;
+    padding: 10px 18px;
+    border-radius: 14px;
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .error-banner {
     background: var(--error-bg);
