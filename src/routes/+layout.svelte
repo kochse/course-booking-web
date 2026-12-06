@@ -41,6 +41,11 @@
             <span class="badge">{store.bookmarkedCourses.length}</span>
           {/if}
         </a>
+        {#if store.isInstructor || store.isAdmin}
+          <a href="/instructor" class:active={pathname === "/instructor"}>
+            Dozenten-Portal
+          </a>
+        {/if}
       </nav>
 
       <div class="actions">
@@ -103,6 +108,11 @@
         {/if}
       </span>
     </a>
+    {#if store.isInstructor || store.isAdmin}
+      <a href="/instructor" class:active={pathname === "/instructor"}>
+        <span>Dozent</span>
+      </a>
+    {/if}
   </nav>
 
   <AuthModal />

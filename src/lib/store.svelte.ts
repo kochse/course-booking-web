@@ -107,6 +107,8 @@ class KursWeltStore {
   bookings = $state<Booking[]>([]);
   bookmarkedIds = $state<string[]>([]);
   user = $state<AuthUser | null>(null);
+  isAdmin = $state<boolean>(false);
+  isInstructor = $state<boolean>(false);
   darkMode = $state<boolean>(false);
   showAuthModal = $state<boolean>(false);
 
@@ -633,11 +635,14 @@ class KursWeltStore {
       this.courses = cData.courses ?? [];
 
       if (this.user?.token) {
-        const [bookingsRes, bookmarksRes] = await Promise.all([
+        const [bookingsRes, bookmarksRes, meRes] = await Promise.all([
           fetch(`${API_BASE}/api/bookings`, {
             headers: { Authorization: `Bearer ${this.user.token}` },
           }),
           fetch(`${API_BASE}/api/bookmarks`, {
+            headers: { Authorization: `Bearer ${this.user.token}` },
+          }),
+          fetch(`${API_BASE}/api/me`, {
             headers: { Authorization: `Bearer ${this.user.token}` },
           }),
         ]);
@@ -653,9 +658,19 @@ class KursWeltStore {
         } else {
           this.bookmarkedIds = [];
         }
+        if (meRes.ok) {
+          const meData = (await meRes.json()) as { isAdmin?: boolean; isInstructor?: boolean };
+          this.isAdmin = Boolean(meData.isAdmin);
+          this.isInstructor = Boolean(meData.isInstructor);
+        } else {
+          this.isAdmin = false;
+          this.isInstructor = false;
+        }
       } else {
         this.bookings = [];
         this.bookmarkedIds = [];
+        this.isAdmin = false;
+        this.isInstructor = false;
       }
     } catch (err) {
       this.syncError = err instanceof Error ? err.message : "Verbindung zum Backend fehlgeschlagen";
