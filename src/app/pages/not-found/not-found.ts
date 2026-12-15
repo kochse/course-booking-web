@@ -1,17 +1,15 @@
 import { Component } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
 import { RouterLink } from "@angular/router";
 
 @Component({
   selector: "kw-not-found",
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [RouterLink],
   template: `
     <div class="empty-state">
-      <mat-icon>travel_explore</mat-icon>
+      <span class="icon" aria-hidden="true">travel_explore</span>
       <h3>Seite nicht gefunden</h3>
       <p>Die angeforderte Seite existiert nicht (mehr).</p>
-      <a mat-flat-button routerLink="/">Zurück zum Kurskatalog</a>
+      <a class="btn primary" routerLink="/">Zurück zum Kurskatalog</a>
     </div>
   `,
 })

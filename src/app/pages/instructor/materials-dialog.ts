@@ -1,13 +1,7 @@
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { DecimalPipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatListModule } from "@angular/material/list";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 
 import { Api, enc } from "../../core/api";
 import type { Course, CourseMaterial } from "../../core/models";
@@ -15,81 +9,86 @@ import { KursweltStore } from "../../core/store";
 
 @Component({
   selector: "kw-materials-dialog",
-  imports: [
-    DecimalPipe,
-    FormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatListModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [DecimalPipe, FormsModule],
   template: `
-    <h2 mat-dialog-title>Kursunterlagen (R2)</h2>
-    <mat-dialog-content>
-      <p class="muted">{{ course.title }}</p>
+    <div class="dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="kw-materials-title">Kursunterlagen (R2)</h2>
+          <p>{{ course.title }}</p>
+        </div>
+        <button class="btn icon-only" type="button" (click)="ref.close()" aria-label="Schließen">
+          <span class="icon" aria-hidden="true">close</span>
+        </button>
+      </div>
 
       <form class="upload" (ngSubmit)="upload()">
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Titel (optional)</mat-label>
-          <input matInput name="title" [(ngModel)]="title" />
-        </mat-form-field>
+        <label class="field">
+          Titel (optional)
+          <input class="input" name="title" [(ngModel)]="title" />
+        </label>
         <div class="file-row">
-          <input #fileInput type="file" hidden (change)="onFile(fileInput.files)" />
-          <button mat-stroked-button type="button" (click)="fileInput.click()">
-            <mat-icon>attach_file</mat-icon>
-            {{ file()?.name ?? "Datei auswählen" }}
-          </button>
-          <button mat-flat-button type="submit" [disabled]="busy() || !file()">
-            <mat-icon>cloud_upload</mat-icon>
+          <input
+            #fileInput
+            id="kw-material-file"
+            type="file"
+            class="cdk-visually-hidden"
+            (change)="onFile(fileInput.files)"
+          />
+          <label for="kw-material-file" class="btn outline file-btn">
+            <span class="icon" aria-hidden="true">attach_file</span>
+            <span class="file-name">{{ file()?.name ?? "Datei auswählen" }}</span>
+          </label>
+          <button class="btn primary" type="submit" [disabled]="busy() || !file()">
+            <span class="icon" aria-hidden="true">cloud_upload</span>
             {{ busy() ? "Lade hoch…" : "In R2 hochladen" }}
           </button>
         </div>
       </form>
 
       @if (loading()) {
-        <div class="center-spinner"><mat-spinner diameter="32" /></div>
+        <div class="center-spinner">
+          <span class="spinner lg" role="progressbar" aria-label="Lade Unterlagen"></span>
+        </div>
       } @else if (materials().length === 0) {
         <p class="muted">Noch keine Unterlagen hochgeladen.</p>
       } @else {
-        <mat-list>
+        <ul class="list">
           @for (m of materials(); track m.id) {
-            <mat-list-item>
-              <mat-icon matListItemIcon>description</mat-icon>
-              <span matListItemTitle>{{ m.title }}</span>
-              <span matListItemLine
-                >{{ m.fileName }} · {{ m.sizeBytes / 1024 | number: "1.1-1" }} KB</span
-              >
+            <li>
+              <span class="icon" aria-hidden="true">description</span>
+              <div class="grow">
+                <strong>{{ m.title }}</strong>
+                <small class="muted"
+                  >{{ m.fileName }} · {{ m.sizeBytes / 1024 | number: "1.1-1" }} KB</small
+                >
+              </div>
               <button
-                mat-icon-button
-                matListItemMeta
+                class="btn icon-only danger"
                 type="button"
-                class="danger"
                 (click)="remove(m)"
-                aria-label="Unterlage löschen"
+                [attr.aria-label]="'Unterlage ' + m.title + ' löschen'"
               >
-                <mat-icon>delete</mat-icon>
+                <span class="icon" aria-hidden="true">delete</span>
               </button>
-            </mat-list-item>
+            </li>
           }
-        </mat-list>
+        </ul>
       }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>Schließen</button>
-    </mat-dialog-actions>
+
+      <div class="dialog-actions">
+        <button class="btn" type="button" (click)="ref.close()">Schließen</button>
+      </div>
+    </div>
   `,
   styles: `
     .upload {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
+      padding: 14px;
       border-radius: 16px;
-      background: var(--mat-sys-surface-container-low);
+      background: var(--kw-surface-2);
     }
     .file-row {
       display: flex;
@@ -97,20 +96,41 @@ import { KursweltStore } from "../../core/store";
       flex-wrap: wrap;
       justify-content: space-between;
     }
-    .file-row button:first-of-type {
-      max-width: 260px;
+    .file-btn {
+      max-width: 280px;
+    }
+    .file-name {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .danger {
-      color: var(--mat-sys-error);
+    .file-row:has(input:focus-visible) .file-btn {
+      outline: 2px solid var(--kw-focus);
+      outline-offset: 2px;
+    }
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--kw-border-soft);
+      }
+    }
+    .grow {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
   `,
 })
 export class MaterialsDialog {
   private readonly api = inject(Api);
   private readonly store = inject(KursweltStore);
-  protected readonly course = inject<Course>(MAT_DIALOG_DATA);
+  protected readonly course = inject<Course>(DIALOG_DATA);
+  protected readonly ref = inject(DialogRef);
 
   protected readonly materials = signal<CourseMaterial[]>([]);
   protected readonly loading = signal(true);

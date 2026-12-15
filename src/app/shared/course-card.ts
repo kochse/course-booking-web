@@ -1,103 +1,113 @@
 import { DecimalPipe } from "@angular/common";
 import { Component, computed, inject, input } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { RouterLink } from "@angular/router";
 
 import type { Course } from "../core/models";
 import { KursweltStore } from "../core/store";
 
+/**
+ * Course tile. The title link is stretched over the whole card ("stretched link"),
+ * so the bookmark button is a sibling instead of a nested interactive element.
+ */
 @Component({
   selector: "kw-course-card",
-  imports: [
-    RouterLink,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatTooltipModule,
-    DecimalPipe,
-  ],
+  imports: [RouterLink, DecimalPipe],
   template: `
     @let c = course();
-    <a [routerLink]="['/course', c.id]" class="card-link" [attr.aria-label]="c.title">
-      <mat-card appearance="outlined" class="card">
-        <div
-          class="banner"
-          [style.background]="
-            'linear-gradient(135deg, ' + c.accentStartHex + ', ' + c.accentEndHex + ')'
-          "
-        >
-          <div class="banner-row">
-            <div class="pills">
-              <span class="banner-pill">{{ c.category }}</span>
-              <span class="banner-pill">{{ c.format }}</span>
-            </div>
-            <button
-              mat-icon-button
-              type="button"
-              class="bm-btn"
-              (click)="onBookmark($event)"
-              [matTooltip]="bookmarked() ? 'Aus Merkliste entfernen' : 'Auf Merkliste setzen'"
-              [attr.aria-label]="bookmarked() ? 'Aus Merkliste entfernen' : 'Auf Merkliste setzen'"
-            >
-              <mat-icon [class.filled]="bookmarked()">bookmark</mat-icon>
-            </button>
+    <article class="card-tile">
+      <div
+        class="banner"
+        [style.background]="
+          'linear-gradient(135deg, ' + c.accentStartHex + ', ' + c.accentEndHex + ')'
+        "
+      >
+        <div class="banner-row">
+          <div class="pills">
+            <span class="banner-pill">{{ c.category }}</span>
+            <span class="banner-pill">{{ c.format }}</span>
           </div>
-          <div class="banner-row">
-            <span class="rating-pill">
-              <mat-icon class="filled">star</mat-icon>
-              {{ c.rating | number: "1.1-1" }} ({{ c.reviewCount }})
-            </span>
-            <span class="price-pill">{{ c.priceEur }} €</span>
-          </div>
+          <button
+            type="button"
+            class="bm-btn"
+            (click)="store.toggleBookmark(c.id)"
+            [attr.aria-pressed]="bookmarked()"
+            [attr.aria-label]="'„' + c.title + '“ merken'"
+            [title]="bookmarked() ? 'Aus Merkliste entfernen' : 'Auf Merkliste setzen'"
+          >
+            <span class="icon" [class.filled]="bookmarked()" aria-hidden="true">bookmark</span>
+          </button>
         </div>
+        <div class="banner-row">
+          <span class="rating-pill">
+            <span class="icon sm filled star" aria-hidden="true">star</span>
+            {{ c.rating | number: "1.1-1" }} ({{ c.reviewCount }})
+          </span>
+          <span class="price-pill">{{ c.priceEur }} €</span>
+        </div>
+      </div>
 
-        <mat-card-content class="body">
-          <h3>{{ c.title }}</h3>
-          <p class="subtitle">{{ c.subtitle }}</p>
-          <p class="meta">
-            <mat-icon>person</mat-icon>{{ c.instructorName }}
-            <span class="dot">·</span>
-            <mat-icon>schedule</mat-icon>{{ c.durationLabel }}
-          </p>
-          <div class="footer">
-            <span class="date">
-              <mat-icon>event</mat-icon>{{ nextSession()?.dateLabel ?? "Termin folgt" }}
-            </span>
-            @if (totalAvailable() === 0) {
-              <span class="pill error">Ausgebucht</span>
-            } @else if (totalAvailable() <= 3) {
-              <span class="pill warning">Nur noch {{ totalAvailable() }} frei</span>
-            } @else {
-              <span class="pill success">{{ totalAvailable() }} Plätze frei</span>
-            }
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </a>
+      <div class="body">
+        <h3>
+          <a [routerLink]="['/course', c.id]" class="stretched">{{ c.title }}</a>
+        </h3>
+        <p class="subtitle">{{ c.subtitle }}</p>
+        <p class="meta">
+          <span class="icon sm" aria-hidden="true">person</span>{{ c.instructorName }}
+          <span aria-hidden="true">·</span>
+          <span class="icon sm" aria-hidden="true">schedule</span>{{ c.durationLabel }}
+        </p>
+        <div class="footer">
+          <span class="meta">
+            <span class="icon sm" aria-hidden="true">event</span
+            >{{ nextSession()?.dateLabel ?? "Termin folgt" }}
+          </span>
+          @if (totalAvailable() === 0) {
+            <span class="pill error">Ausgebucht</span>
+          } @else if (totalAvailable() <= 3) {
+            <span class="pill warning">Nur noch {{ totalAvailable() }} frei</span>
+          } @else {
+            <span class="pill success">{{ totalAvailable() }} Plätze frei</span>
+          }
+        </div>
+      </div>
+    </article>
   `,
   styles: `
     :host {
       display: block;
     }
-    .card-link {
-      display: block;
-      height: 100%;
-      border-radius: 16px;
-    }
-    .card {
+    .card-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
       height: 100%;
       overflow: hidden;
+      border-radius: var(--kw-radius-lg);
+      border: 1px solid var(--kw-border-soft);
+      background: var(--kw-surface);
+      box-shadow: var(--kw-shadow);
       transition:
         transform 160ms ease,
         box-shadow 160ms ease;
     }
-    .card-link:hover .card,
-    .card-link:focus-visible .card {
+    .card-tile:hover,
+    .card-tile:focus-within {
       transform: translateY(-2px);
-      box-shadow: var(--mat-sys-level3);
+      box-shadow: 0 10px 24px rgb(15 23 42 / 12%);
+    }
+    .stretched::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+    .stretched:focus-visible {
+      outline: none;
+    }
+    .card-tile:has(.stretched:focus-visible) {
+      outline: 2px solid var(--kw-focus);
+      outline-offset: 2px;
     }
     .banner {
       height: 124px;
@@ -118,7 +128,7 @@ import { KursweltStore } from "../core/store";
       flex-wrap: wrap;
     }
     .banner-pill {
-      background: rgba(255, 255, 255, 0.24);
+      background: rgb(255 255 255 / 24%);
       color: #fff;
       font-size: 11px;
       font-weight: 600;
@@ -126,26 +136,34 @@ import { KursweltStore } from "../core/store";
       border-radius: 8px;
     }
     .bm-btn {
-      background: rgba(0, 0, 0, 0.28);
-      --mat-icon-button-icon-color: #fff;
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(0 0 0 / 28%);
       color: #fff;
+      cursor: pointer;
+    }
+    .bm-btn:hover {
+      background: rgb(0 0 0 / 45%);
     }
     .rating-pill {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgb(0 0 0 / 35%);
       color: #fff;
       padding: 3px 8px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
-      mat-icon {
-        color: #f59e0b;
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-      }
+    }
+    .star {
+      color: var(--kw-star);
     }
     .price-pill {
       background: #fff;
@@ -156,38 +174,27 @@ import { KursweltStore } from "../core/store";
       font-weight: 800;
     }
     .body {
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 16px !important;
+      padding: 16px;
     }
     h3 {
-      margin: 0;
-      font: var(--mat-sys-title-medium);
+      font-size: 16px;
       font-weight: 700;
-      line-height: 1.3;
     }
     .subtitle {
       margin: 0;
-      color: var(--mat-sys-on-surface-variant);
-      line-height: 1.4;
+      color: var(--kw-text-muted);
     }
-    .meta,
-    .date {
+    .meta {
       margin: 0;
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font: var(--mat-sys-body-small);
-      color: var(--mat-sys-on-surface-variant);
-      mat-icon {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-      }
-    }
-    .dot {
-      margin: 0 4px;
+      font-size: 12px;
+      color: var(--kw-text-muted);
     }
     .footer {
       margin-top: auto;
@@ -200,7 +207,7 @@ import { KursweltStore } from "../core/store";
   `,
 })
 export class CourseCard {
-  private readonly store = inject(KursweltStore);
+  protected readonly store = inject(KursweltStore);
   readonly course = input.required<Course>();
 
   protected readonly totalAvailable = computed(() =>
@@ -213,10 +220,4 @@ export class CourseCard {
   protected readonly bookmarked = computed(() =>
     this.store.bookmarkedIds().includes(this.course().id),
   );
-
-  protected onBookmark(event: MouseEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.store.toggleBookmark(this.course().id);
-  }
 }

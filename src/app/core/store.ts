@@ -1,12 +1,13 @@
 import { isPlatformBrowser } from "@angular/common";
 import { Injectable, PLATFORM_ID, computed, inject, signal } from "@angular/core";
-import { MatDialog } from "@angular/material/dialog";
-import { MatSnackBar } from "@angular/material/snack-bar";
+import { Dialog } from "@angular/cdk/dialog";
 import { Router } from "@angular/router";
 
 import { API_BASE, Api, NetworkError, enc } from "./api";
 import type { AccountOverview, AuthUser, Booking, Course, CourseReview, Result } from "./models";
 import { b64uToBuf, bufToB64u, passkeysSupported } from "./passkey";
+import { openDialog } from "../ui/dialog";
+import { ToastService } from "../ui/toast";
 
 const AUTH_STORAGE_KEY = "kurswelt_web_auth";
 const BOOKMARK_STORAGE_KEY = "kurswelt_web_bookmarks";
@@ -24,8 +25,8 @@ export type AuthDialogMode = "login" | "register" | "forgot" | "reset";
 @Injectable({ providedIn: "root" })
 export class KursweltStore {
   private readonly api = inject(Api);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -145,11 +146,10 @@ export class KursweltStore {
     if (!this.isBrowser) return;
     const { AuthDialog } = await import("../shared/auth-dialog");
     if (this.dialog.getDialogById("auth-dialog")) return;
-    this.dialog.open(AuthDialog, {
+    openDialog(this.dialog, AuthDialog, {
       id: "auth-dialog",
       width: "460px",
-      maxWidth: "95vw",
-      autoFocus: false,
+      ariaLabelledBy: "kw-auth-title",
       data: { mode, resetToken },
     });
   }
@@ -734,6 +734,6 @@ export class KursweltStore {
 
   showToast(msg: string) {
     if (!this.isBrowser) return;
-    this.snackBar.open(msg, undefined, { duration: 3200 });
+    this.toast.show(msg);
   }
 }

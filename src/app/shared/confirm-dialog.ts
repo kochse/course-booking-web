@@ -1,7 +1,8 @@
+import { DIALOG_DATA, Dialog, DialogRef } from "@angular/cdk/dialog";
 import { Component, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { firstValueFrom } from "rxjs";
+
+import { openDialog } from "../ui/dialog";
 
 export interface ConfirmDialogData {
   title: string;
@@ -12,35 +13,46 @@ export interface ConfirmDialogData {
 
 @Component({
   selector: "kw-confirm-dialog",
-  imports: [MatDialogModule, MatButtonModule],
+  host: { role: "alertdialog" },
   template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>{{ data.message }}</mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="false">Abbrechen</button>
-      <button
-        mat-flat-button
-        type="button"
-        [class.danger]="data.danger"
-        [mat-dialog-close]="true"
-        cdkFocusInitial
-      >
-        {{ data.confirmLabel ?? "Bestätigen" }}
-      </button>
-    </mat-dialog-actions>
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2 [id]="titleId">{{ data.title }}</h2>
+      </div>
+      <p class="message">{{ data.message }}</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" (click)="ref.close(false)">Abbrechen</button>
+        <button
+          class="btn"
+          [class.primary]="!data.danger"
+          [class.danger]="data.danger"
+          [class.solid]="data.danger"
+          type="button"
+          (click)="ref.close(true)"
+        >
+          {{ data.confirmLabel ?? "Bestätigen" }}
+        </button>
+      </div>
+    </div>
   `,
   styles: `
-    .danger {
-      --mat-button-filled-container-color: var(--mat-sys-error);
-      --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+    .message {
+      margin: 0;
     }
   `,
 })
 export class ConfirmDialog {
-  protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<ConfirmDialogData>(DIALOG_DATA);
+  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly titleId = "kw-confirm-title";
 }
 
-export async function confirmDialog(dialog: MatDialog, data: ConfirmDialogData): Promise<boolean> {
-  const ref = dialog.open(ConfirmDialog, { data, width: "420px", maxWidth: "95vw" });
-  return Boolean(await firstValueFrom(ref.afterClosed()));
+export async function confirmDialog(dialog: Dialog, data: ConfirmDialogData): Promise<boolean> {
+  const ref = openDialog<boolean, ConfirmDialogData, ConfirmDialog>(dialog, ConfirmDialog, {
+    data,
+    width: "420px",
+    ariaLabelledBy: "kw-confirm-title",
+    role: "alertdialog",
+  });
+  return Boolean(await firstValueFrom(ref.closed));
 }

@@ -1,12 +1,7 @@
+import { Dialog } from "@angular/cdk/dialog";
+import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
 import { Component, afterNextRender, computed, inject, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatCardModule } from "@angular/material/card";
-import { MatDialog } from "@angular/material/dialog";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatIconModule } from "@angular/material/icon";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
 import { API_BASE, enc } from "../../core/api";
@@ -14,6 +9,7 @@ import { type Booking, seatLabel } from "../../core/models";
 import { KursweltStore } from "../../core/store";
 import { confirmDialog } from "../../shared/confirm-dialog";
 import { LoginRequired } from "../../shared/login-required";
+import { openDialog } from "../../ui/dialog";
 import {
   type BookingFilter,
   RescheduleDialog,
@@ -24,28 +20,19 @@ import {
 
 @Component({
   selector: "kw-bookings",
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
-    MatDividerModule,
-    MatIconModule,
-    MatMenuModule,
-    MatProgressSpinnerModule,
-    LoginRequired,
-  ],
+  imports: [RouterLink, CdkListbox, CdkOption, CdkMenu, CdkMenuItem, CdkMenuTrigger, LoginRequired],
   templateUrl: "./bookings.html",
   styleUrl: "./bookings.scss",
 })
 export class BookingsPage {
   protected readonly store = inject(KursweltStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(Dialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   protected readonly filters = bookingFilters;
   protected readonly filter = signal<BookingFilter>("Alle");
+
   protected readonly seatLabel = seatLabel;
 
   protected readonly filteredBookings = computed(() => {
@@ -110,19 +97,27 @@ export class BookingsPage {
   }
 
   protected openTicket(b: Booking) {
-    this.dialog.open(TicketDialog, { data: b, width: "380px", maxWidth: "95vw" });
+    openDialog(this.dialog, TicketDialog, {
+      data: b,
+      width: "380px",
+      ariaLabelledBy: "kw-ticket-title",
+    });
   }
 
   protected openReschedule(b: Booking) {
-    this.dialog.open(RescheduleDialog, {
+    openDialog(this.dialog, RescheduleDialog, {
       data: { booking: b, alternatives: this.alternativeSessions(b) },
       width: "460px",
-      maxWidth: "95vw",
+      ariaLabelledBy: "kw-reschedule-title",
     });
   }
 
   protected openReview(b: Booking) {
-    this.dialog.open(ReviewDialog, { data: b, width: "460px", maxWidth: "95vw" });
+    openDialog(this.dialog, ReviewDialog, {
+      data: b,
+      width: "460px",
+      ariaLabelledBy: "kw-review-title",
+    });
   }
 
   protected async cancel(b: Booking) {

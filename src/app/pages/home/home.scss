@@ -7,41 +7,34 @@
   margin-bottom: 20px;
 
   h1 {
-    margin: 0;
-    font: var(--mat-sys-headline-medium);
+    font-size: 28px;
     font-weight: 800;
   }
 
   p {
     margin: 4px 0 0;
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--kw-text-muted);
   }
 }
 
 .banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-bottom: 16px;
+}
 
-  span {
-    flex: 1;
-  }
+.grow {
+  flex: 1;
 }
 
 .filters {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
-.search {
-  width: 100%;
-}
-
-.chip-row {
-  overflow-x: auto;
+.search .input {
+  min-height: 50px;
+  border-radius: 16px;
 }
 
 .row {
@@ -56,7 +49,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 40px;
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  min-height: 36px;
+  font-weight: 600;
+  color: var(--kw-text-muted);
 }

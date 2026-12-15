@@ -1,14 +1,7 @@
+import { DialogRef } from "@angular/cdk/dialog";
+import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatSelectModule } from "@angular/material/select";
 import { RouterLink } from "@angular/router";
 
 import { Api, NetworkError } from "../core/api";
@@ -35,85 +28,88 @@ interface AiResult {
 
 @Component({
   selector: "kw-ai-advisor-dialog",
-  imports: [
-    FormsModule,
-    RouterLink,
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatCardModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [FormsModule, RouterLink, CdkListbox, CdkOption],
   template: `
-    <div class="head">
-      <div>
-        <span class="pill primary ai-badge"
-          ><mat-icon>auto_awesome</mat-icon> Cloudflare Workers AI</span
-        >
-        <h2 mat-dialog-title>KI-Kursberater</h2>
-        <p class="muted">
-          Beschreibe dein Lernziel — ich finde die passendsten Kurse aus unserem Live-Katalog.
-        </p>
+    <div class="dialog">
+      <div class="dialog-head">
+        <div>
+          <span class="pill primary"
+            ><span class="icon sm" aria-hidden="true">auto_awesome</span> Cloudflare Workers
+            AI</span
+          >
+          <h2 id="kw-ai-title">KI-Kursberater</h2>
+          <p>
+            Beschreibe dein Lernziel — ich finde die passendsten Kurse aus unserem Live-Katalog.
+          </p>
+        </div>
+        <button class="btn icon-only" type="button" (click)="ref.close()" aria-label="Schließen">
+          <span class="icon" aria-hidden="true">close</span>
+        </button>
       </div>
-      <button mat-icon-button type="button" mat-dialog-close aria-label="Schließen">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
 
-    <mat-dialog-content>
-      <mat-chip-set class="quick-row" aria-label="Beispiel-Ziele">
+      <div class="quick-row" role="group" aria-label="Beispiel-Ziele">
         @for (prompt of quickPrompts; track prompt) {
-          <mat-chip (click)="useQuickPrompt(prompt)" [disabled]="loading()">{{ prompt }}</mat-chip>
+          <button
+            class="chip"
+            type="button"
+            (click)="useQuickPrompt(prompt)"
+            [disabled]="loading()"
+          >
+            {{ prompt }}
+          </button>
         }
-      </mat-chip-set>
+      </div>
 
-      <form #f="ngForm" class="form-stack" (ngSubmit)="ask()">
-        <mat-form-field>
-          <mat-label>Dein Lernziel</mat-label>
+      <form class="form-stack" (ngSubmit)="ask()">
+        <label class="field">
+          Dein Lernziel
           <textarea
-            matInput
+            class="input"
             name="goal"
             rows="2"
             required
             [(ngModel)]="goal"
             placeholder="z. B. Ich bin Einsteiger und suche einen praxisnahen Online-Workshop zu KI oder Design…"
           ></textarea>
-        </mat-form-field>
+        </label>
 
-        <div class="filters">
-          <mat-form-field>
-            <mat-label>Level</mat-label>
-            <mat-select name="level" [(ngModel)]="level">
-              @for (l of levels; track l) {
-                <mat-option [value]="l">{{ l }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Max. Budget</mat-label>
-            <mat-select name="budget" [(ngModel)]="maxBudget">
-              <mat-option [value]="null">Egal</mat-option>
-              @for (b of budgets; track b) {
-                <mat-option [value]="b">bis {{ b }} €</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+        <div class="field">
+          <span id="kw-ai-level">Level</span>
+          <div
+            class="chip-row"
+            cdkListbox
+            cdkListboxOrientation="horizontal"
+            aria-labelledby="kw-ai-level"
+            [cdkListboxValue]="[level()]"
+            (cdkListboxValueChange)="level.set($any($event.value[0]))"
+          >
+            @for (l of levels; track l) {
+              <div class="chip" [cdkOption]="l">{{ l }}</div>
+            }
+          </div>
         </div>
 
-        <button
-          mat-flat-button
-          type="submit"
-          class="ai-button ask"
-          [disabled]="loading() || !goal().trim()"
-        >
+        <div class="field">
+          <span id="kw-ai-budget">Max. Budget</span>
+          <div
+            class="chip-row"
+            cdkListbox
+            cdkListboxOrientation="horizontal"
+            aria-labelledby="kw-ai-budget"
+            [cdkListboxValue]="[maxBudget()]"
+            (cdkListboxValueChange)="maxBudget.set($any($event.value[0]))"
+          >
+            @for (b of budgets; track b) {
+              <div class="chip" [cdkOption]="b">{{ budgetLabel(b) }}</div>
+            }
+          </div>
+        </div>
+
+        <button class="btn ai lg" type="submit" [disabled]="loading() || !goal().trim()">
           @if (loading()) {
-            <mat-spinner diameter="18" />
+            <span class="spinner" aria-hidden="true"></span>
           } @else {
-            <mat-icon>auto_awesome</mat-icon>
+            <span class="icon" aria-hidden="true">auto_awesome</span>
           }
           {{ loading() ? "KI analysiert Katalog…" : "Kurse empfehlen lassen" }}
         </button>
@@ -124,85 +120,54 @@ interface AiResult {
       }
 
       @if (result(); as r) {
-        <div class="result">
+        <section class="result" aria-live="polite" aria-label="Empfehlungen">
           <p class="summary">{{ r.summary }}</p>
           @for (rec of r.recommendations; track rec.courseId) {
-            <a [routerLink]="['/course', rec.courseId]" (click)="ref.close()" class="rec-link">
-              <mat-card appearance="outlined" class="rec">
-                <mat-card-content>
-                  <div class="rec-top">
-                    <span class="pill success">{{ rec.matchScore }} % Match</span>
-                    <strong>{{ rec.priceEur }} €</strong>
-                  </div>
-                  <h3>{{ rec.title }}</h3>
-                  <p class="muted">{{ rec.reason }}</p>
-                  <small class="muted">
-                    {{ rec.category }} · {{ rec.level }} ·
-                    {{
-                      rec.availableSeats > 0 ? rec.availableSeats + " Plätze frei" : "Ausgebucht"
-                    }}
-                  </small>
-                </mat-card-content>
-              </mat-card>
+            <a class="rec" [routerLink]="['/course', rec.courseId]" (click)="ref.close()">
+              <div class="rec-top">
+                <span class="pill success">{{ rec.matchScore }} % Match</span>
+                <strong>{{ rec.priceEur }} €</strong>
+              </div>
+              <h3>{{ rec.title }}</h3>
+              <p class="muted">{{ rec.reason }}</p>
+              <small class="muted">
+                {{ rec.category }} · {{ rec.level }} ·
+                {{ rec.availableSeats > 0 ? rec.availableSeats + " Plätze frei" : "Ausgebucht" }}
+              </small>
             </a>
           }
-        </div>
+        </section>
       }
-    </mat-dialog-content>
+    </div>
   `,
   styles: `
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding: 20px 8px 0 0;
-      h2 {
-        padding-top: 4px;
-        padding-bottom: 0;
-      }
-      p {
-        margin: 0 24px;
-      }
-    }
-    .ai-badge {
-      margin-left: 24px;
-      mat-icon {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-      }
+    h2 {
+      margin-top: 8px;
     }
     .quick-row {
-      margin: 8px 0 16px;
-    }
-    .filters {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .ask {
-      height: 44px;
-    }
-    mat-spinner {
-      display: inline-block;
-      margin-right: 8px;
-      vertical-align: middle;
-      --mat-progress-spinner-active-indicator-color: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .result {
-      margin-top: 20px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
     .summary {
-      margin: 0 0 4px;
+      margin: 0;
       padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container);
+      border-radius: var(--kw-radius);
+      background: var(--kw-surface-2);
+    }
+    .rec {
+      display: block;
+      padding: 14px;
+      border-radius: var(--kw-radius);
+      border: 1px solid var(--kw-border-soft);
     }
     .rec:hover {
-      background: var(--mat-sys-surface-container-low);
+      background: var(--kw-surface-2);
     }
     .rec-top {
       display: flex;
@@ -211,7 +176,7 @@ interface AiResult {
     }
     .rec h3 {
       margin: 8px 0 4px;
-      font: var(--mat-sys-title-small);
+      font-size: 15px;
     }
     .rec p {
       margin: 0 0 6px;
@@ -220,7 +185,7 @@ interface AiResult {
 })
 export class AiAdvisorDialog {
   private readonly api = inject(Api);
-  protected readonly ref = inject(MatDialogRef<AiAdvisorDialog>);
+  protected readonly ref = inject(DialogRef);
 
   protected readonly quickPrompts = [
     "Ich möchte moderne Mobile-Apps entwickeln",
@@ -229,14 +194,19 @@ export class AiAdvisorDialog {
     "Entspannung & Bewegung nach dem Büroalltag",
   ];
   protected readonly levels = ["Egal", "Einsteiger", "Fortgeschritten", "Profi"];
-  protected readonly budgets = [120, 200, 300];
+  /** 0 = no budget limit. */
+  protected readonly budgets = [0, 120, 200, 300];
 
   protected readonly goal = signal("");
   protected readonly level = signal("Egal");
-  protected readonly maxBudget = signal<number | null>(null);
+  protected readonly maxBudget = signal(0);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<AiResult | null>(null);
+
+  protected budgetLabel(b: number) {
+    return b === 0 ? "Egal" : `bis ${b} €`;
+  }
 
   protected useQuickPrompt(prompt: string) {
     this.goal.set(prompt);
@@ -252,7 +222,7 @@ export class AiAdvisorDialog {
       const res = await this.api.post<AiResult>("/api/ai/recommend", {
         goal,
         level: this.level() === "Egal" ? undefined : this.level(),
-        maxBudgetEur: this.maxBudget(),
+        maxBudgetEur: this.maxBudget() || null,
       });
       if (!res.ok) throw new Error(res.data.error ?? `Fehler (${res.status})`);
       this.result.set(res.data as AiResult);

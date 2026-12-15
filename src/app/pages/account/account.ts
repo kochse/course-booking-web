@@ -1,14 +1,6 @@
+import { Dialog } from "@angular/cdk/dialog";
 import { Component, afterNextRender, effect, inject, signal, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatDialog } from "@angular/material/dialog";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatListModule } from "@angular/material/list";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import { Api } from "../../core/api";
@@ -19,25 +11,14 @@ import { LoginRequired } from "../../shared/login-required";
 
 @Component({
   selector: "kw-account",
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatListModule,
-    MatProgressSpinnerModule,
-    LoginRequired,
-  ],
+  imports: [FormsModule, LoginRequired],
   templateUrl: "./account.html",
   styleUrl: "./account.scss",
 })
 export class AccountPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(Dialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 

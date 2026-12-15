@@ -13,18 +13,19 @@
   column-gap: 12px;
   align-items: center;
 
-  mat-icon {
+  .icon {
     grid-row: span 2;
-    color: var(--mat-sys-primary);
+    font-size: 28px;
+    color: var(--kw-primary);
   }
 
-  span {
-    font: var(--mat-sys-label-large);
-    color: var(--mat-sys-on-surface-variant);
+  span:not(.icon) {
+    font-weight: 600;
+    color: var(--kw-text-muted);
   }
 
   strong {
-    font: var(--mat-sys-headline-small);
+    font-size: 24px;
     font-weight: 800;
 
     &.success {
@@ -37,14 +38,14 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 
-  mat-form-field {
+  .grow {
     flex: 1;
   }
 
-  button {
-    height: 56px;
+  > .btn {
+    margin-top: 22px;
   }
 }
 
@@ -62,7 +63,7 @@
 
 .price,
 .code {
-  color: var(--mat-sys-primary);
+  color: var(--kw-primary);
 }
 
 .code {
@@ -71,7 +72,7 @@
 
 h3 {
   margin: 12px 0 6px;
-  font: var(--mat-sys-title-medium);
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -92,8 +93,8 @@ p {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--mat-sys-surface-container);
-  font: var(--mat-sys-body-small);
+  background: var(--kw-surface-2);
+  font-size: 12px;
 }
 
 .comment {
@@ -105,5 +106,24 @@ p {
   .checkin {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+.course {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .checkin > .btn {
+    margin-top: 0;
   }
 }

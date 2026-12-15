@@ -1,11 +1,7 @@
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
+import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatSelectModule } from "@angular/material/select";
 
 import { enc } from "../../core/api";
 import { type Booking, type CourseSession, seatLabel } from "../../core/models";
@@ -14,10 +10,9 @@ import { StarRating } from "../../shared/star-rating";
 
 @Component({
   selector: "kw-ticket-dialog",
-  imports: [MatDialogModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title class="center">QR-Code-Ticket</h2>
-    <mat-dialog-content class="center">
+    <div class="dialog center">
+      <h2 id="kw-ticket-title">QR-Code-Ticket</h2>
       <p class="muted">{{ booking.courseTitle }}</p>
       <div class="qr">
         <img [src]="qrUrl" [alt]="'QR-Code für ' + booking.bookingCode" width="200" height="200" />
@@ -27,22 +22,24 @@ import { StarRating } from "../../shared/star-rating";
         {{ booking.participantName }} · {{ seats }}<br />
         {{ booking.sessionDateLabel }}
       </p>
-    </mat-dialog-content>
-    <mat-dialog-actions align="center">
-      <button mat-flat-button type="button" mat-dialog-close cdkFocusInitial>Schließen</button>
-    </mat-dialog-actions>
+      <div class="dialog-actions centered">
+        <button class="btn primary" type="button" (click)="ref.close()">Schließen</button>
+      </div>
+    </div>
   `,
   styles: `
     .center {
       text-align: center;
+      align-items: center;
+    }
+    p {
+      margin: 0;
     }
     .qr {
-      display: inline-block;
       background: #fff;
       padding: 14px;
       border-radius: 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      margin: 6px auto 12px;
+      border: 1px solid var(--kw-border-soft);
       img {
         display: block;
       }
@@ -51,64 +48,117 @@ import { StarRating } from "../../shared/star-rating";
       font-size: 22px;
       font-weight: 800;
       letter-spacing: 0.06em;
-      color: var(--mat-sys-primary);
+      color: var(--kw-primary);
+    }
+    .centered {
+      justify-content: center;
     }
   `,
 })
 export class TicketDialog {
-  protected readonly booking = inject<Booking>(MAT_DIALOG_DATA);
+  protected readonly booking = inject<Booking>(DIALOG_DATA);
+  protected readonly ref = inject(DialogRef);
   protected readonly seats = seatLabel(this.booking.seatCount);
   protected readonly qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${enc(this.booking.bookingCode)}`;
 }
 
 @Component({
   selector: "kw-reschedule-dialog",
-  imports: [
-    FormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [CdkListbox, CdkOption],
   template: `
-    <h2 mat-dialog-title>Termin umbuchen</h2>
-    <form (ngSubmit)="submit()">
-      <mat-dialog-content>
-        <p class="muted">{{ data.booking.courseTitle }} · {{ data.booking.bookingCode }}</p>
-        <mat-form-field class="full">
-          <mat-label>Neuen Termin auswählen</mat-label>
-          <mat-select name="session" required [(ngModel)]="sessionId">
-            @for (s of data.alternatives; track s.id) {
-              <mat-option [value]="s.id"
-                >{{ s.dateLabel }} · {{ s.timeLabel }} ({{ s.availableSeats }} frei)</mat-option
-              >
-            }
-          </mat-select>
-        </mat-form-field>
-        @if (error()) {
-          <div class="status-box error" role="alert">{{ error() }}</div>
+    <div class="dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="kw-reschedule-title">Termin umbuchen</h2>
+          <p>{{ data.booking.courseTitle }} · {{ data.booking.bookingCode }}</p>
+        </div>
+      </div>
+
+      <span id="kw-reschedule-label" class="label">Neuen Termin auswählen</span>
+      <div
+        class="options"
+        cdkListbox
+        aria-labelledby="kw-reschedule-label"
+        [cdkListboxValue]="[sessionId()]"
+        (cdkListboxValueChange)="sessionId.set($any($event.value[0]))"
+      >
+        @for (s of data.alternatives; track s.id) {
+          <div class="option" [cdkOption]="s.id">
+            <span class="icon" aria-hidden="true">event</span>
+            <div class="grow">
+              <strong>{{ s.dateLabel }}</strong>
+              <small class="muted">{{ s.timeLabel }}</small>
+            </div>
+            <span class="pill success">{{ s.availableSeats }} frei</span>
+          </div>
         }
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="busy()">Abbrechen</button>
-        <button mat-flat-button type="submit" [disabled]="busy() || !sessionId()">
+      </div>
+
+      @if (error()) {
+        <div class="status-box error" role="alert">{{ error() }}</div>
+      }
+
+      <div class="dialog-actions">
+        <button class="btn" type="button" (click)="ref.close()" [disabled]="busy()">
+          Abbrechen
+        </button>
+        <button
+          class="btn primary"
+          type="button"
+          (click)="submit()"
+          [disabled]="busy() || !sessionId()"
+        >
+          @if (busy()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
           {{ busy() ? "Buche um…" : "Jetzt umbuchen" }}
         </button>
-      </mat-dialog-actions>
-    </form>
+      </div>
+    </div>
   `,
   styles: `
-    .full {
-      width: 100%;
+    .label {
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--kw-radius);
+      border: 1px solid var(--kw-border);
+      cursor: pointer;
+      &:hover {
+        background: var(--kw-surface-2);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--kw-focus);
+        outline-offset: 2px;
+      }
+      &[aria-selected="true"] {
+        border-color: var(--kw-primary);
+        background: var(--kw-primary-soft);
+        color: var(--kw-on-primary-soft);
+      }
+    }
+    .grow {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
   `,
 })
 export class RescheduleDialog {
   private readonly store = inject(KursweltStore);
-  private readonly ref = inject(MatDialogRef<RescheduleDialog>);
+  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<{ booking: Booking; alternatives: CourseSession[] }>(
-    MAT_DIALOG_DATA,
+    DIALOG_DATA,
   );
   protected readonly sessionId = signal(this.data.alternatives[0]?.id ?? "");
   protected readonly busy = signal(false);
@@ -129,52 +179,44 @@ export class RescheduleDialog {
 
 @Component({
   selector: "kw-review-dialog",
-  imports: [
-    FormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    StarRating,
-  ],
+  imports: [FormsModule, StarRating],
   template: `
-    <h2 mat-dialog-title>Kurs bewerten</h2>
-    <form (ngSubmit)="submit()">
-      <mat-dialog-content>
-        <p class="muted">{{ booking.courseTitle }}</p>
-        @if (loading()) {
-          <div class="center-spinner"><mat-spinner diameter="32" /></div>
-        } @else {
-          <kw-star-rating [(value)]="rating" />
-          <mat-form-field class="full">
-            <mat-label>Wie hat dir der Kurs gefallen? (optional)</mat-label>
-            <textarea matInput name="comment" rows="3" [(ngModel)]="comment"></textarea>
-          </mat-form-field>
-          @if (error()) {
-            <div class="status-box error" role="alert">{{ error() }}</div>
-          }
+    <form class="dialog" (ngSubmit)="submit()">
+      <div class="dialog-head">
+        <div>
+          <h2 id="kw-review-title">Kurs bewerten</h2>
+          <p>{{ booking.courseTitle }}</p>
+        </div>
+      </div>
+      @if (loading()) {
+        <div class="center-spinner">
+          <span class="spinner lg" role="progressbar" aria-label="Lade"></span>
+        </div>
+      } @else {
+        <kw-star-rating [(value)]="rating" />
+        <label class="field">
+          Wie hat dir der Kurs gefallen? (optional)
+          <textarea class="input" name="comment" rows="3" [(ngModel)]="comment"></textarea>
+        </label>
+        @if (error()) {
+          <div class="status-box error" role="alert">{{ error() }}</div>
         }
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="busy()">Abbrechen</button>
-        <button mat-flat-button type="submit" [disabled]="busy() || loading()">
+      }
+      <div class="dialog-actions">
+        <button class="btn" type="button" (click)="ref.close()" [disabled]="busy()">
+          Abbrechen
+        </button>
+        <button class="btn primary" type="submit" [disabled]="busy() || loading()">
           {{ busy() ? "Speichere…" : "Bewertung speichern" }}
         </button>
-      </mat-dialog-actions>
+      </div>
     </form>
-  `,
-  styles: `
-    .full {
-      width: 100%;
-      margin-top: 12px;
-    }
   `,
 })
 export class ReviewDialog {
   private readonly store = inject(KursweltStore);
-  private readonly ref = inject(MatDialogRef<ReviewDialog>);
-  protected readonly booking = inject<Booking>(MAT_DIALOG_DATA);
+  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly booking = inject<Booking>(DIALOG_DATA);
 
   protected readonly rating = signal(5);
   protected readonly comment = signal("");

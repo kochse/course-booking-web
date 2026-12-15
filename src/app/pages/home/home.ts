@@ -1,51 +1,37 @@
+import { Dialog } from "@angular/cdk/dialog";
+import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
 import { Component, inject } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipListboxChange, MatChipsModule } from "@angular/material/chips";
-import { MatDialog } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 import { CATEGORIES, FORMATS } from "../../core/models";
 import { KursweltStore } from "../../core/store";
 import { CourseCard } from "../../shared/course-card";
+import { openDialog } from "../../ui/dialog";
 
 @Component({
   selector: "kw-home",
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatSlideToggleModule,
-    CourseCard,
-  ],
+  imports: [FormsModule, CdkListbox, CdkOption, CourseCard],
   templateUrl: "./home.html",
   styleUrl: "./home.scss",
 })
 export class HomePage {
   protected readonly store = inject(KursweltStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(Dialog);
 
   protected readonly categories = CATEGORIES;
-  protected readonly formats = FORMATS;
+  /** "" = all formats (CDK single-select listboxes cannot be deselected). */
+  protected readonly formats: string[] = ["", ...FORMATS];
 
-  protected onCategoryChange(event: MatChipListboxChange) {
-    this.store.selectedCategory.set((event.value as string | undefined) ?? "Alle");
+  protected onCategoryChange(values: readonly unknown[]) {
+    this.store.selectedCategory.set((values[0] as string | undefined) ?? "Alle");
   }
 
-  protected onFormatChange(event: MatChipListboxChange) {
-    this.store.selectedFormat.set((event.value as string | undefined) ?? null);
+  protected onFormatChange(values: readonly unknown[]) {
+    this.store.selectedFormat.set((values[0] as string | undefined) || null);
   }
 
   protected async openAdvisor() {
     const { AiAdvisorDialog } = await import("../../shared/ai-advisor-dialog");
-    this.dialog.open(AiAdvisorDialog, { width: "640px", maxWidth: "95vw", autoFocus: false });
+    openDialog(this.dialog, AiAdvisorDialog, { width: "640px", ariaLabelledBy: "kw-ai-title" });
   }
 }

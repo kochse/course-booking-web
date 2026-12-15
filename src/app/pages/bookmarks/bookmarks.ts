@@ -1,7 +1,4 @@
 import { Component, afterNextRender, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { RouterLink } from "@angular/router";
 
 import { KursweltStore } from "../../core/store";
@@ -10,14 +7,7 @@ import { LoginRequired } from "../../shared/login-required";
 
 @Component({
   selector: "kw-bookmarks",
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    CourseCard,
-    LoginRequired,
-  ],
+  imports: [RouterLink, CourseCard, LoginRequired],
   template: `
     <header class="page-header">
       <h1>Merkliste</h1>
@@ -25,17 +15,19 @@ import { LoginRequired } from "../../shared/login-required";
     </header>
 
     @if (!store.authReady()) {
-      <div class="center-spinner"><mat-spinner diameter="44" /></div>
+      <div class="center-spinner">
+        <span class="spinner lg" role="progressbar" aria-label="Lade"></span>
+      </div>
     } @else if (!store.user()) {
       <kw-login-required
         message="Melde dich an (Google, Benutzername & Passwort oder Passkey), um deine persönliche Merkliste zu sehen und Kurse zu speichern."
       />
     } @else if (store.bookmarkedCourses().length === 0) {
       <div class="empty-state">
-        <mat-icon>bookmark_add</mat-icon>
+        <span class="icon" aria-hidden="true">bookmark_add</span>
         <h3>Deine Merkliste ist leer</h3>
         <p>Tippe bei einem Kurs auf das Lesezeichen-Symbol, um ihn hier schnell wiederzufinden.</p>
-        <a mat-flat-button routerLink="/">Kurse durchstöbern</a>
+        <a class="btn primary" routerLink="/">Kurse durchstöbern</a>
       </div>
     } @else {
       <div class="card-grid">

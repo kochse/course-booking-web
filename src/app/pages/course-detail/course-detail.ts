@@ -1,3 +1,5 @@
+import { Dialog } from "@angular/cdk/dialog";
+import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
 import { DecimalPipe } from "@angular/common";
 import {
   Component,
@@ -10,17 +12,6 @@ import {
   untracked,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatDialog } from "@angular/material/dialog";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatListModule } from "@angular/material/list";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatRadioModule } from "@angular/material/radio";
 import { Meta, Title } from "@angular/platform-browser";
 import { RouterLink } from "@angular/router";
 
@@ -28,33 +19,19 @@ import { API_BASE, Api, enc } from "../../core/api";
 import { type CourseMaterial, type CourseReview, initials } from "../../core/models";
 import { KursweltStore } from "../../core/store";
 import { StarRating } from "../../shared/star-rating";
+import { openDialog } from "../../ui/dialog";
 import { BookingDialog, type BookingDialogData } from "./booking-dialog";
 
 @Component({
   selector: "kw-course-detail",
-  imports: [
-    DecimalPipe,
-    FormsModule,
-    RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatChipsModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatListModule,
-    MatProgressSpinnerModule,
-    MatRadioModule,
-    StarRating,
-  ],
+  imports: [DecimalPipe, FormsModule, RouterLink, CdkListbox, CdkOption, StarRating],
   templateUrl: "./course-detail.html",
   styleUrl: "./course-detail.scss",
 })
 export class CourseDetailPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(Dialog);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
 
@@ -76,6 +53,9 @@ export class CourseDetailPage {
     return sessions.find((s) => s.id === this.selectedSessionId()) ?? sessions[0];
   });
   protected readonly canBook = computed(() => (this.selectedSession()?.availableSeats ?? 0) > 0);
+  protected readonly soldOutSessions = computed(() =>
+    (this.course()?.sessions ?? []).filter((s) => s.availableSeats === 0),
+  );
 
   protected readonly reviews = signal<CourseReview[]>([]);
   protected readonly canReview = signal(false);
@@ -162,11 +142,10 @@ export class CourseDetailPage {
       void this.store.openAuthDialog();
       return;
     }
-    this.dialog.open<BookingDialog, BookingDialogData>(BookingDialog, {
+    openDialog<unknown, BookingDialogData, BookingDialog>(this.dialog, BookingDialog, {
       data: { course, session },
       width: "520px",
-      maxWidth: "95vw",
-      autoFocus: false,
+      ariaLabelledBy: "kw-booking-title",
     });
   }
 }

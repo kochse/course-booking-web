@@ -3,81 +3,90 @@
     <h1>Entdecke praxisnahe Workshops &amp; Live-Kurse</h1>
     <p>Buche deinen nächsten Kursplatz direkt online und bezahle sicher mit Stripe.</p>
   </div>
-  <button mat-flat-button type="button" class="ai-button" (click)="openAdvisor()">
-    <mat-icon>auto_awesome</mat-icon>
+  <button class="btn ai lg" type="button" (click)="openAdvisor()">
+    <span class="icon" aria-hidden="true">auto_awesome</span>
     KI-Kursberater fragen
   </button>
 </section>
 
 @if (store.syncError()) {
 <div class="status-box error banner" role="alert">
-  <mat-icon>cloud_off</mat-icon>
-  <span>{{ store.syncError() }}</span>
-  <button mat-button type="button" (click)="store.refresh()">Erneut laden</button>
+  <span class="icon" aria-hidden="true">cloud_off</span>
+  <span class="grow">{{ store.syncError() }}</span>
+  <button class="btn sm outline" type="button" (click)="store.refresh()">Erneut laden</button>
 </div>
 }
 
 <section class="filters" aria-label="Filter">
-  <mat-form-field class="search" subscriptSizing="dynamic">
-    <mat-icon matPrefix>search</mat-icon>
-    <mat-label>Kurse oder Themen suchen…</mat-label>
+  <div class="input-group search">
+    <span class="icon" aria-hidden="true">search</span>
     <input
-      matInput
+      class="input"
       type="search"
       name="search"
+      aria-label="Kurse oder Themen suchen"
+      placeholder="Kurse oder Themen suchen…"
       [ngModel]="store.searchQuery()"
       (ngModelChange)="store.searchQuery.set($event)"
     />
     @if (store.searchQuery()) {
     <button
-      mat-icon-button
-      matSuffix
+      class="btn icon-only suffix"
       type="button"
       aria-label="Suche löschen"
       (click)="store.searchQuery.set('')"
     >
-      <mat-icon>close</mat-icon>
+      <span class="icon" aria-hidden="true">close</span>
     </button>
     }
-  </mat-form-field>
+  </div>
 
-  <mat-chip-listbox
+  <div
     class="chip-row"
+    cdkListbox
+    cdkListboxOrientation="horizontal"
     aria-label="Kategorie"
-    [value]="store.selectedCategory()"
-    (change)="onCategoryChange($event)"
+    [cdkListboxValue]="[store.selectedCategory()]"
+    (cdkListboxValueChange)="onCategoryChange($event.value)"
   >
     @for (cat of categories; track cat) {
-    <mat-chip-option [value]="cat" [selectable]="store.selectedCategory() !== cat">
-      {{ cat }}
-    </mat-chip-option>
+    <div class="chip" [cdkOption]="cat">
+      @if (store.selectedCategory() === cat) {
+      <span class="icon sm" aria-hidden="true">check</span>
+      } {{ cat }}
+    </div>
     }
-  </mat-chip-listbox>
+  </div>
 
   <div class="row">
-    <mat-chip-listbox
+    <div
       class="chip-row"
+      cdkListbox
+      cdkListboxOrientation="horizontal"
       aria-label="Format"
-      [value]="store.selectedFormat()"
-      (change)="onFormatChange($event)"
+      [cdkListboxValue]="[store.selectedFormat() ?? '']"
+      (cdkListboxValueChange)="onFormatChange($event.value)"
     >
       @for (fmt of formats; track fmt) {
-      <mat-chip-option [value]="fmt">{{ fmt }}</mat-chip-option>
+      <div class="chip" [cdkOption]="fmt">{{ fmt || "Alle Formate" }}</div>
       }
-    </mat-chip-listbox>
-    <mat-slide-toggle
-      [checked]="store.onlyAvailable()"
-      (change)="store.onlyAvailable.set($event.checked)"
-    >
+    </div>
+    <label class="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        [checked]="store.onlyAvailable()"
+        (change)="store.onlyAvailable.set($any($event.target).checked)"
+      />
       Nur freie Plätze
-    </mat-slide-toggle>
+    </label>
   </div>
 
   <div class="result-bar">
-    <span>{{ store.filteredCourses().length }} Kurse gefunden</span>
+    <span role="status">{{ store.filteredCourses().length }} Kurse gefunden</span>
     @if (store.hasActiveFilters()) {
-    <button mat-button type="button" (click)="store.clearFilters()">
-      <mat-icon>filter_alt_off</mat-icon>
+    <button class="btn sm" type="button" (click)="store.clearFilters()">
+      <span class="icon sm" aria-hidden="true">filter_alt_off</span>
       Filter zurücksetzen
     </button>
     }
@@ -85,13 +94,17 @@
 </section>
 
 @if (!store.coursesLoaded() && store.loading()) {
-<div class="center-spinner"><mat-spinner diameter="44" /></div>
+<div class="center-spinner">
+  <span class="spinner lg" role="progressbar" aria-label="Lade Kurse"></span>
+</div>
 } @else if (store.filteredCourses().length === 0) {
 <div class="empty-state">
-  <mat-icon>search_off</mat-icon>
+  <span class="icon" aria-hidden="true">search_off</span>
   <h3>Keine passenden Kurse gefunden</h3>
   <p>Passe deine Suche oder die aktiven Filter an, um weitere Workshops zu entdecken.</p>
-  <button mat-flat-button type="button" (click)="store.clearFilters()">Alle Kurse anzeigen</button>
+  <button class="btn primary" type="button" (click)="store.clearFilters()">
+    Alle Kurse anzeigen
+  </button>
 </div>
 } @else {
 <div class="card-grid">

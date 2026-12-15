@@ -1,7 +1,9 @@
-<mat-toolbar class="topbar">
+<a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+<header class="topbar">
   <div class="topbar-inner">
     <a routerLink="/" class="brand" aria-label="KursWelt Startseite">
-      <span class="logo">KW</span>
+      <span class="logo" aria-hidden="true">KW</span>
       <span class="brand-text">
         <strong>KursWelt</strong>
         <small>Workshops &amp; Live-Kurse</small>
@@ -10,67 +12,79 @@
 
     <nav class="desktop-nav" aria-label="Hauptnavigation">
       @for (item of navItems(); track item.path) {
-      <a mat-button [routerLink]="item.path" [class.active]="isActive(item.path)">
-        <mat-icon
-          [matBadge]="item.badge"
-          [matBadgeHidden]="!item.badge"
-          matBadgeSize="small"
-          aria-hidden="false"
-          >{{ item.icon }}</mat-icon
+      <a
+        [routerLink]="item.path"
+        [class.active]="isActive(item.path)"
+        [attr.aria-current]="isActive(item.path) ? 'page' : null"
+      >
+        <span class="icon" [class.filled]="isActive(item.path)" aria-hidden="true"
+          >{{ item.icon }}</span
         >
-        {{ item.label }}
+        {{ item.label }} @if (item.badge) {
+        <span class="badge" [attr.aria-label]="item.badge + ' Einträge'">{{ item.badge }}</span>
+        }
       </a>
       }
     </nav>
 
     <div class="actions">
       <button
-        mat-icon-button
+        class="btn icon-only"
         type="button"
         (click)="store.refresh()"
-        matTooltip="Kurse aktualisieren"
+        title="Kurse aktualisieren"
         aria-label="Kurse aktualisieren"
       >
-        <mat-icon>refresh</mat-icon>
+        <span class="icon" aria-hidden="true">refresh</span>
       </button>
       <button
-        mat-icon-button
+        class="btn icon-only"
         type="button"
         (click)="store.toggleTheme()"
-        matTooltip="Hell-/Dunkelmodus umschalten"
-        aria-label="Hell-/Dunkelmodus umschalten"
+        title="Hell-/Dunkelmodus umschalten"
+        [attr.aria-label]="store.darkMode() ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren'"
       >
-        <mat-icon>{{ store.darkMode() ? "light_mode" : "dark_mode" }}</mat-icon>
+        <span class="icon" aria-hidden="true"
+          >{{ store.darkMode() ? "light_mode" : "dark_mode" }}</span
+        >
       </button>
 
       @if (store.authReady()) { @if (store.user(); as user) {
-      <button mat-stroked-button type="button" class="user-btn" [matMenuTriggerFor]="userMenu">
-        <mat-icon>account_circle</mat-icon>
+      <button class="btn outline user-btn" type="button" [cdkMenuTriggerFor]="userMenu">
+        <span class="icon" aria-hidden="true">account_circle</span>
         <span class="user-name">{{ user.name }}</span>
+        <span class="icon sm" aria-hidden="true">expand_more</span>
       </button>
-      <mat-menu #userMenu="matMenu" xPosition="before">
-        <div class="menu-header">
-          <strong>{{ user.name }}</strong>
-          <small>{{ user.email }}</small>
+      <ng-template #userMenu>
+        <div class="menu" cdkMenu>
+          <div class="menu-header">
+            <strong>{{ user.name }}</strong>
+            <small>{{ user.email }}</small>
+          </div>
+          <hr class="divider" />
+          <a class="menu-item" cdkMenuItem routerLink="/account">
+            <span class="icon" aria-hidden="true">manage_accounts</span>
+            Konto &amp; Passkeys
+          </a>
+          <a class="menu-item" cdkMenuItem routerLink="/bookings">
+            <span class="icon" aria-hidden="true">confirmation_number</span>
+            Meine Buchungen
+          </a>
+          <hr class="divider" />
+          <button
+            class="menu-item"
+            cdkMenuItem
+            type="button"
+            (cdkMenuItemTriggered)="store.signOut()"
+          >
+            <span class="icon" aria-hidden="true">logout</span>
+            Abmelden
+          </button>
         </div>
-        <mat-divider />
-        <a mat-menu-item routerLink="/account">
-          <mat-icon>manage_accounts</mat-icon>
-          <span>Konto &amp; Passkeys</span>
-        </a>
-        <a mat-menu-item routerLink="/bookings">
-          <mat-icon>confirmation_number</mat-icon>
-          <span>Meine Buchungen</span>
-        </a>
-        <mat-divider />
-        <button mat-menu-item type="button" (click)="store.signOut()">
-          <mat-icon>logout</mat-icon>
-          <span>Abmelden</span>
-        </button>
-      </mat-menu>
+      </ng-template>
       } @else {
-      <button mat-flat-button type="button" (click)="store.openAuthDialog()">
-        <mat-icon>login</mat-icon>
+      <button class="btn primary" type="button" (click)="store.openAuthDialog()">
+        <span class="icon" aria-hidden="true">login</span>
         Anmelden
       </button>
       } } @else {
@@ -78,32 +92,37 @@
       }
     </div>
   </div>
-</mat-toolbar>
+  <div
+    class="progress"
+    [class.active]="store.loading()"
+    role="progressbar"
+    aria-label="Lade Daten"
+    [attr.aria-hidden]="!store.loading()"
+  ></div>
+</header>
 
-<div class="progress-slot">
-  @if (store.loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Lade Daten" />
-  }
-</div>
-
-<main class="main-content">
+<main id="main" class="main-content" tabindex="-1">
   <router-outlet />
 </main>
 
 <nav class="bottom-nav" aria-label="Navigation">
   @for (item of navItems(); track item.path) {
-  <a [routerLink]="item.path" [class.active]="isActive(item.path)">
+  <a
+    [routerLink]="item.path"
+    [class.active]="isActive(item.path)"
+    [attr.aria-current]="isActive(item.path) ? 'page' : null"
+  >
     <span class="indicator">
-      <mat-icon
-        [class.filled]="isActive(item.path)"
-        [matBadge]="item.badge"
-        [matBadgeHidden]="!item.badge"
-        matBadgeSize="small"
-        aria-hidden="false"
-        >{{ item.icon }}</mat-icon
+      <span class="icon" [class.filled]="isActive(item.path)" aria-hidden="true"
+        >{{ item.icon }}</span
       >
+      @if (item.badge) {
+      <span class="badge">{{ item.badge }}</span>
+      }
     </span>
     <span class="label">{{ item.shortLabel }}</span>
   </a>
   }
 </nav>
+
+<kw-toast-host />

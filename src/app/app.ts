@@ -1,17 +1,11 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
 import { Component, afterNextRender, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { MatBadgeModule } from "@angular/material/badge";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatIconModule } from "@angular/material/icon";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router";
 import { filter, map } from "rxjs";
 
 import { KursweltStore } from "./core/store";
+import { ToastHost } from "./ui/toast";
 
 interface NavItem {
   path: string;
@@ -23,18 +17,7 @@ interface NavItem {
 
 @Component({
   selector: "app-root",
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    MatToolbarModule,
-    MatButtonModule,
-    MatIconModule,
-    MatBadgeModule,
-    MatMenuModule,
-    MatDividerModule,
-    MatTooltipModule,
-    MatProgressBarModule,
-  ],
+  imports: [RouterOutlet, RouterLink, CdkMenuTrigger, CdkMenu, CdkMenuItem, ToastHost],
   templateUrl: "./app.html",
   styleUrl: "./app.scss",
 })

@@ -5,27 +5,45 @@
   align-items: start;
 }
 
-mat-card-header {
-  padding-bottom: 12px;
+.card-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
 
-  [mat-card-avatar] {
-    display: grid;
-    place-items: center;
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
-  }
+.avatar.icon {
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  line-height: 40px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--kw-primary-soft);
+  color: var(--kw-on-primary-soft);
+}
+
+.grow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .verify {
-  margin: 0 0 12px -8px;
+  margin-bottom: 14px;
 }
 
 .sub-empty {
   margin: 0;
   padding: 16px;
-  border-radius: 12px;
-  border: 1px dashed var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface-variant);
+  border-radius: var(--kw-radius);
+  border: 1px dashed var(--kw-border);
+  color: var(--kw-text-muted);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .notifications {
@@ -38,34 +56,39 @@ mat-card-header {
 
 .notification {
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--kw-radius);
+  border: 1px solid var(--kw-border-soft);
 
   &.unread {
-    background: var(--mat-sys-primary-container);
-    color: var(--mat-sys-on-primary-container);
+    background: var(--kw-primary-soft);
+    color: var(--kw-on-primary-soft);
     border-color: transparent;
   }
 
   p {
     margin: 3px 0 4px;
-    font: var(--mat-sys-body-small);
+    font-size: 12px;
   }
 }
 
-.danger-icon {
-  color: var(--mat-sys-error);
+.passkeys li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--kw-border-soft);
 }
 
-.session-actions {
+.card-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 0 16px 16px;
-}
+  margin-top: 14px;
 
-.danger {
-  --mat-button-text-label-text-color: var(--mat-sys-error);
+  &.start {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 480px) {

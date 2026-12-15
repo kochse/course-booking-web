@@ -1,3 +1,4 @@
+import { Dialog } from "@angular/cdk/dialog";
 import {
   Component,
   afterNextRender,
@@ -8,43 +9,26 @@ import {
   untracked,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatDialog } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatTabsModule } from "@angular/material/tabs";
 
 import { Api, enc } from "../../core/api";
 import { type Booking, type Course, type InstructorReview, seatLabel } from "../../core/models";
 import { KursweltStore } from "../../core/store";
 import { LoginRequired } from "../../shared/login-required";
 import { StarRating } from "../../shared/star-rating";
+import { openDialog } from "../../ui/dialog";
+import { Tabs } from "../../ui/tabs";
 import { MaterialsDialog } from "./materials-dialog";
 
 @Component({
   selector: "kw-instructor",
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatTabsModule,
-    LoginRequired,
-    StarRating,
-  ],
+  imports: [FormsModule, Tabs, LoginRequired, StarRating],
   templateUrl: "./instructor.html",
   styleUrl: "./instructor.scss",
 })
 export class InstructorPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(Dialog);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -54,6 +38,12 @@ export class InstructorPage {
   protected readonly checkInCode = signal("");
   protected readonly checkInBusy = signal(false);
   protected readonly seatLabel = seatLabel;
+  protected readonly activeTab = signal(0);
+  protected readonly tabLabels = computed(() => [
+    `Meine Kurse (${this.courses().length})`,
+    `Teilnehmende (${this.bookings().length})`,
+    `Bewertungen (${this.reviews().length})`,
+  ]);
 
   protected readonly checkedInCount = computed(
     () => this.bookings().filter((b) => Boolean(b.checkedInAt)).length,
@@ -160,6 +150,10 @@ export class InstructorPage {
   }
 
   protected openMaterials(course: Course) {
-    this.dialog.open(MaterialsDialog, { data: course, width: "560px", maxWidth: "95vw" });
+    openDialog(this.dialog, MaterialsDialog, {
+      data: course,
+      width: "560px",
+      ariaLabelledBy: "kw-materials-title",
+    });
   }
 }

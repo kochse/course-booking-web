@@ -1,12 +1,6 @@
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 
 import type { Course, CourseSession } from "../../core/models";
 import { KursweltStore } from "../../core/store";
@@ -18,127 +12,134 @@ export interface BookingDialogData {
 
 @Component({
   selector: "kw-booking-dialog",
-  imports: [
-    FormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatDividerModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [FormsModule],
   template: `
-    <h2 mat-dialog-title>Kursplatz buchen</h2>
-    <form #f="ngForm" (ngSubmit)="checkout()">
-      <mat-dialog-content>
-        <div class="summary">
-          <strong>{{ data.course.title }}</strong>
-          <span
-            ><mat-icon>event</mat-icon>{{ data.session.dateLabel }} ·
-            {{ data.session.timeLabel }}</span
+    <form #f="ngForm" class="dialog" (ngSubmit)="checkout()">
+      <div class="dialog-head">
+        <h2 id="kw-booking-title">Kursplatz buchen</h2>
+        <button
+          class="btn icon-only"
+          type="button"
+          (click)="ref.close()"
+          aria-label="Schließen"
+          [disabled]="submitting()"
+        >
+          <span class="icon" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="summary">
+        <strong>{{ data.course.title }}</strong>
+        <span
+          ><span class="icon sm" aria-hidden="true">event</span>{{ data.session.dateLabel }} ·
+          {{ data.session.timeLabel }}</span
+        >
+        <span
+          ><span class="icon sm" aria-hidden="true">location_on</span
+          >{{ data.session.location }}</span
+        >
+      </div>
+
+      <label class="field">
+        Vollständiger Name
+        <input class="input" name="name" required autocomplete="name" [(ngModel)]="name" />
+      </label>
+      <label class="field">
+        E-Mail-Adresse
+        <input
+          class="input"
+          type="email"
+          name="email"
+          required
+          email
+          autocomplete="email"
+          [(ngModel)]="email"
+        />
+      </label>
+
+      <div class="stepper-row">
+        <div>
+          <strong id="kw-seats-label">Anzahl Plätze</strong>
+          <small class="muted">Noch {{ data.session.availableSeats }} frei</small>
+        </div>
+        <div class="stepper" role="group" aria-labelledby="kw-seats-label">
+          <button
+            class="btn icon-only"
+            type="button"
+            aria-label="Weniger Plätze"
+            [disabled]="seatCount() <= 1"
+            (click)="changeSeats(-1)"
           >
-          <span><mat-icon>location_on</mat-icon>{{ data.session.location }}</span>
+            <span class="icon" aria-hidden="true">remove</span>
+          </button>
+          <span aria-live="polite">{{ seatCount() }}</span>
+          <button
+            class="btn icon-only"
+            type="button"
+            aria-label="Mehr Plätze"
+            [disabled]="seatCount() >= data.session.availableSeats"
+            (click)="changeSeats(1)"
+          >
+            <span class="icon" aria-hidden="true">add</span>
+          </button>
         </div>
+      </div>
 
-        <div class="form-stack">
-          <mat-form-field>
-            <mat-label>Vollständiger Name</mat-label>
-            <input matInput name="name" required [(ngModel)]="name" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>E-Mail-Adresse</mat-label>
-            <input matInput type="email" name="email" required email [(ngModel)]="email" />
-          </mat-form-field>
+      <label class="field">
+        Notiz an die Kursleitung (optional)
+        <input class="input" name="notes" [(ngModel)]="notes" />
+      </label>
 
-          <div class="stepper-row">
-            <div>
-              <strong>Anzahl Plätze</strong>
-              <small class="muted">Noch {{ data.session.availableSeats }} frei</small>
-            </div>
-            <div class="stepper">
-              <button
-                mat-icon-button
-                type="button"
-                aria-label="Weniger Plätze"
-                [disabled]="seatCount() <= 1"
-                (click)="changeSeats(-1)"
-              >
-                <mat-icon>remove</mat-icon>
-              </button>
-              <span aria-live="polite">{{ seatCount() }}</span>
-              <button
-                mat-icon-button
-                type="button"
-                aria-label="Mehr Plätze"
-                [disabled]="seatCount() >= data.session.availableSeats"
-                (click)="changeSeats(1)"
-              >
-                <mat-icon>add</mat-icon>
-              </button>
-            </div>
-          </div>
-
-          <mat-form-field>
-            <mat-label>Notiz an die Kursleitung (optional)</mat-label>
-            <input matInput name="notes" [(ngModel)]="notes" />
-          </mat-form-field>
-
-          <div class="coupon">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>Gutscheincode (optional)</mat-label>
-              <input
-                matInput
-                name="coupon"
-                class="upper"
-                placeholder="z. B. EARLYBIRD20"
-                [(ngModel)]="couponInput"
-              />
-            </mat-form-field>
-            <button
-              mat-stroked-button
-              type="button"
-              (click)="applyCoupon()"
-              [disabled]="couponBusy() || !couponInput().trim()"
-            >
-              {{ couponBusy() ? "…" : "Einlösen" }}
-            </button>
-          </div>
-          @if (couponError()) {
-            <small class="coupon-msg error">{{ couponError() }}</small>
-          } @else if (appliedCoupon(); as c) {
-            <small class="coupon-msg ok">
-              <mat-icon>check_circle</mat-icon> Gutschein {{ c.code }} aktiv (−{{ c.discountEur }}
-              €)
-            </small>
-          }
-
-          @if (error()) {
-            <div class="status-box error" role="alert">{{ error() }}</div>
-          }
-
-          <mat-divider />
-          <div class="total-row">
-            <span>Gesamtbetrag</span>
-            <strong>{{ finalTotal() }} €</strong>
-          </div>
+      <div class="field">
+        <label for="kw-coupon">Gutscheincode (optional)</label>
+        <div class="coupon">
+          <input
+            id="kw-coupon"
+            class="input upper"
+            name="coupon"
+            placeholder="z. B. EARLYBIRD20"
+            [(ngModel)]="couponInput"
+          />
+          <button
+            class="btn outline"
+            type="button"
+            (click)="applyCoupon()"
+            [disabled]="couponBusy() || !couponInput().trim()"
+          >
+            {{ couponBusy() ? "…" : "Einlösen" }}
+          </button>
         </div>
-      </mat-dialog-content>
+        @if (couponError()) {
+          <small class="coupon-msg error" role="alert">{{ couponError() }}</small>
+        } @else if (appliedCoupon(); as c) {
+          <small class="coupon-msg ok" role="status">
+            <span class="icon sm" aria-hidden="true">check_circle</span> Gutschein
+            {{ c.code }} aktiv (−{{ c.discountEur }} €)
+          </small>
+        }
+      </div>
 
-      <mat-dialog-actions>
-        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">
+      @if (error()) {
+        <div class="status-box error" role="alert">{{ error() }}</div>
+      }
+
+      <hr class="divider" />
+      <div class="total-row">
+        <span>Gesamtbetrag</span>
+        <strong>{{ finalTotal() }} €</strong>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn" type="button" (click)="ref.close()" [disabled]="submitting()">
           Abbrechen
         </button>
-        <button
-          mat-flat-button
-          type="submit"
-          class="stripe-button"
-          [disabled]="submitting() || f.invalid"
-        >
+        <button class="btn stripe lg" type="submit" [disabled]="submitting() || f.invalid">
           @if (submitting()) {
-            <mat-spinner diameter="18" />
+            <span class="spinner" aria-hidden="true"></span>
           } @else {
-            <mat-icon>{{ finalTotal() === 0 ? "redeem" : "lock" }}</mat-icon>
+            <span class="icon" aria-hidden="true">{{
+              finalTotal() === 0 ? "redeem" : "lock"
+            }}</span>
           }
           {{
             submitting()
@@ -148,7 +149,7 @@ export interface BookingDialogData {
                 : "Mit Stripe bezahlen (" + finalTotal() + " €)"
           }}
         </button>
-      </mat-dialog-actions>
+      </div>
     </form>
   `,
   styles: `
@@ -157,27 +158,20 @@ export interface BookingDialogData {
       flex-direction: column;
       gap: 4px;
       padding: 12px 14px;
-      margin-bottom: 16px;
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container);
+      border-radius: var(--kw-radius);
+      background: var(--kw-surface-2);
       span {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: var(--mat-sys-on-surface-variant);
-      }
-      mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
+        color: var(--kw-text-muted);
       }
     }
     .stepper-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 0 20px;
-      div:first-child {
+      > div:first-child {
         display: flex;
         flex-direction: column;
       }
@@ -186,9 +180,10 @@ export interface BookingDialogData {
       display: flex;
       align-items: center;
       gap: 6px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      padding: 2px;
+      border: 1px solid var(--kw-border);
       border-radius: 999px;
-      span {
+      span[aria-live] {
         min-width: 24px;
         text-align: center;
         font-weight: 700;
@@ -197,12 +192,12 @@ export interface BookingDialogData {
     .coupon {
       display: flex;
       gap: 8px;
-      align-items: flex-start;
-      mat-form-field {
+      .input {
         flex: 1;
       }
-      button {
-        height: 56px;
+      .btn {
+        min-height: 44px;
+        border-radius: var(--kw-radius);
       }
     }
     .upper {
@@ -212,41 +207,33 @@ export interface BookingDialogData {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin: 6px 0 10px;
-      font-weight: 600;
       &.error {
-        color: var(--mat-sys-error);
+        color: var(--kw-error);
       }
       &.ok {
         color: var(--kw-success);
       }
-      mat-icon {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-      }
+    }
+    .divider {
+      margin: 0;
     }
     .total-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 12px;
-      font: var(--mat-sys-title-medium);
+      font-size: 16px;
+      font-weight: 600;
       strong {
         font-size: 22px;
-        color: var(--mat-sys-primary);
+        color: var(--kw-primary);
       }
-    }
-    mat-spinner {
-      display: inline-block;
-      margin-right: 8px;
-      vertical-align: middle;
     }
   `,
 })
 export class BookingDialog {
   private readonly store = inject(KursweltStore);
-  protected readonly data = inject<BookingDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<BookingDialogData>(DIALOG_DATA);
+  protected readonly ref = inject(DialogRef);
 
   protected readonly name = signal(this.store.user()?.name ?? "");
   protected readonly email = signal(this.store.user()?.email ?? "");

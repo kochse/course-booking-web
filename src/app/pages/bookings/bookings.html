@@ -4,121 +4,141 @@
 </header>
 
 @if (!store.authReady()) {
-<div class="center-spinner"><mat-spinner diameter="44" /></div>
+<div class="center-spinner">
+  <span class="spinner lg" role="progressbar" aria-label="Lade"></span>
+</div>
 } @else if (!store.user()) {
 <kw-login-required
   message="Melde dich an (Google, Benutzername & Passwort oder Passkey), um deine persönlichen Buchungen und Tickets einzusehen."
 />
 } @else {
-<mat-button-toggle-group
-  class="filter"
+<div
+  class="segmented filter"
+  cdkListbox
+  cdkListboxOrientation="horizontal"
   aria-label="Buchungen filtern"
-  hideSingleSelectionIndicator
-  [value]="filter()"
-  (change)="filter.set($event.value)"
+  [cdkListboxValue]="[filter()]"
+  (cdkListboxValueChange)="filter.set($any($event.value[0]))"
 >
   @for (f of filters; track f) {
-  <mat-button-toggle [value]="f">{{ f }}</mat-button-toggle>
+  <div class="segment" [cdkOption]="f">{{ f }}</div>
   }
-</mat-button-toggle-group>
+</div>
 
 @if (filteredBookings().length === 0) {
 <div class="empty-state">
-  <mat-icon>confirmation_number</mat-icon>
+  <span class="icon" aria-hidden="true">confirmation_number</span>
   <h3>Noch keine Buchungen</h3>
   <p>Entdecke spannende Workshops im Kurskatalog und sichere dir deinen nächsten Platz.</p>
-  <a mat-flat-button routerLink="/">Kurse entdecken</a>
+  <a class="btn primary" routerLink="/">Kurse entdecken</a>
 </div>
 } @else {
 <div class="card-grid">
   @for (b of filteredBookings(); track b.id) { @let confirmed = b.status === "BESTAETIGT";
-  <mat-card appearance="outlined" class="booking" [class.cancelled]="b.status === 'STORNIERT'">
-    <mat-card-content>
-      <div class="top">
-        <div class="pills">
-          <span
-            class="pill"
-            [class.success]="confirmed"
-            [class.warning]="b.status === 'AUSSTEHEND'"
-            [class.error]="b.status === 'STORNIERT'"
-            >{{ statusLabel(b) }}</span
-          >
-          <span class="pill" [class.primary]="isPaid(b)">{{ paymentLabel(b) }}</span>
-        </div>
-        <strong class="code">{{ b.bookingCode }}</strong>
+  <article class="card booking" [class.cancelled]="b.status === 'STORNIERT'">
+    <div class="top">
+      <div class="pills">
+        <span
+          class="pill"
+          [class.success]="confirmed"
+          [class.warning]="b.status === 'AUSSTEHEND'"
+          [class.error]="b.status === 'STORNIERT'"
+          >{{ statusLabel(b) }}</span
+        >
+        <span class="pill" [class.primary]="isPaid(b)">{{ paymentLabel(b) }}</span>
       </div>
+      <strong class="code">{{ b.bookingCode }}</strong>
+    </div>
 
-      <a [routerLink]="['/course', b.courseId]" class="title-link">
-        <h3>{{ b.courseTitle }}</h3>
-      </a>
-      <p class="meta"><mat-icon>event</mat-icon>{{ b.sessionDateLabel }}</p>
-      @if (b.sessionLocation) {
-      <p class="meta"><mat-icon>location_on</mat-icon>{{ b.sessionLocation }}</p>
-      }
-      <p class="meta">
-        <mat-icon>group</mat-icon>{{ b.participantName }} ({{ b.participantEmail }}) · {{
-        seatLabel(b.seatCount) }}
-      </p>
-      @if (b.notes) {
-      <div class="note">Notiz: {{ b.notes }}</div>
-      }
-    </mat-card-content>
+    <h3><a [routerLink]="['/course', b.courseId]" class="title-link">{{ b.courseTitle }}</a></h3>
+    <p class="meta">
+      <span class="icon sm" aria-hidden="true">event</span>{{ b.sessionDateLabel }}
+    </p>
+    @if (b.sessionLocation) {
+    <p class="meta">
+      <span class="icon sm" aria-hidden="true">location_on</span>{{ b.sessionLocation }}
+    </p>
+    }
+    <p class="meta">
+      <span class="icon sm" aria-hidden="true">group</span>{{ b.participantName }} ({{
+      b.participantEmail }}) · {{ seatLabel(b.seatCount) }}
+    </p>
+    @if (b.notes) {
+    <div class="note">Notiz: {{ b.notes }}</div>
+    }
 
-    <mat-divider />
+    <hr class="divider" />
 
-    <mat-card-actions class="footer">
+    <div class="footer">
       <div class="price">
         <strong>{{ b.totalPriceEur }} €</strong>
         <small class="muted">{{ b.bookedAtLabel }}</small>
       </div>
       @if (confirmed) {
       <div class="actions">
-        <button mat-stroked-button type="button" (click)="openTicket(b)">
-          <mat-icon>qr_code_2</mat-icon>
+        <button class="btn sm outline" type="button" (click)="openTicket(b)">
+          <span class="icon sm" aria-hidden="true">qr_code_2</span>
           Ticket
         </button>
         <button
-          mat-icon-button
+          class="btn icon-only"
           type="button"
-          [matMenuTriggerFor]="more"
-          aria-label="Weitere Aktionen"
+          [cdkMenuTriggerFor]="more"
+          [attr.aria-label]="'Weitere Aktionen für ' + b.bookingCode"
         >
-          <mat-icon>more_vert</mat-icon>
+          <span class="icon" aria-hidden="true">more_vert</span>
         </button>
-        <mat-menu #more="matMenu" xPosition="before">
-          <button mat-menu-item type="button" (click)="openReview(b)">
-            <mat-icon>star</mat-icon>
-            <span>Bewerten</span>
-          </button>
-          @if (alternativeSessions(b).length > 0) {
-          <button mat-menu-item type="button" (click)="openReschedule(b)">
-            <mat-icon>event_repeat</mat-icon>
-            <span>Umbuchen</span>
-          </button>
-          }
-          <mat-divider />
-          <a mat-menu-item [href]="docUrl(b, 'certificate.pdf')">
-            <mat-icon>workspace_premium</mat-icon>
-            <span>Zertifikat (PDF)</span>
-          </a>
-          <a mat-menu-item [href]="docUrl(b, 'invoice.pdf')">
-            <mat-icon>receipt_long</mat-icon>
-            <span>Rechnung (PDF)</span>
-          </a>
-          <a mat-menu-item [href]="docUrl(b, 'calendar.ics')">
-            <mat-icon>calendar_add_on</mat-icon>
-            <span>Kalender (.ics)</span>
-          </a>
-          <mat-divider />
-          <button mat-menu-item type="button" class="danger" (click)="cancel(b)">
-            <mat-icon>cancel</mat-icon>
-            <span>Stornieren</span>
-          </button>
-        </mat-menu>
+        <ng-template #more>
+          <div class="menu" cdkMenu>
+            <button
+              class="menu-item"
+              cdkMenuItem
+              type="button"
+              (cdkMenuItemTriggered)="openReview(b)"
+            >
+              <span class="icon" aria-hidden="true">star</span>
+              Bewerten
+            </button>
+            @if (alternativeSessions(b).length > 0) {
+            <button
+              class="menu-item"
+              cdkMenuItem
+              type="button"
+              (cdkMenuItemTriggered)="openReschedule(b)"
+            >
+              <span class="icon" aria-hidden="true">event_repeat</span>
+              Umbuchen
+            </button>
+            }
+            <hr class="divider" />
+            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'certificate.pdf')">
+              <span class="icon" aria-hidden="true">workspace_premium</span>
+              Zertifikat (PDF)
+            </a>
+            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'invoice.pdf')">
+              <span class="icon" aria-hidden="true">receipt_long</span>
+              Rechnung (PDF)
+            </a>
+            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'calendar.ics')">
+              <span class="icon" aria-hidden="true">calendar_add_on</span>
+              Kalender (.ics)
+            </a>
+            <hr class="divider" />
+            <button
+              class="menu-item danger"
+              cdkMenuItem
+              type="button"
+              (cdkMenuItemTriggered)="cancel(b)"
+            >
+              <span class="icon" aria-hidden="true">cancel</span>
+              Stornieren
+            </button>
+          </div>
+        </ng-template>
       </div>
       }
-    </mat-card-actions>
-  </mat-card>
+    </div>
+  </article>
   }
 </div>
 } }
