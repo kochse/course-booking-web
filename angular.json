@@ -55,7 +55,7 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": ["localhost", "*.workers.dev"]
+              "allowedHosts": ["localhost", "*.workers.dev", "kurswelt.se2c.de"]
             },
             "ssr": {
               "entry": "src/server.ts"
