@@ -278,6 +278,9 @@ import { NgpTabButton, NgpTabList, NgpTabPanel, NgpTabset } from "ng-primitives/
     [ngpPasswordToggle][data-visible] .visible-on {
       display: inline-flex;
     }
+    .tab-panel {
+      padding-top: 20px;
+    }
     .tab-panel:not([data-active]) {
       display: none;
     }
