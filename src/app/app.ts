@@ -1,4 +1,4 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
+import { NgpMenu, NgpMenuItem, NgpMenuTrigger } from "ng-primitives/menu";
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { DOCUMENT } from "@angular/common";
 import { Component, DestroyRef, afterNextRender, computed, inject } from "@angular/core";
@@ -8,7 +8,6 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router
 import { filter, map, pairwise, startWith } from "rxjs";
 
 import { KursweltStore } from "./core/store";
-import { ToastHost } from "./ui/toast";
 
 interface NavItem {
   path: string;
@@ -20,7 +19,7 @@ interface NavItem {
 
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet, RouterLink, CdkMenuTrigger, CdkMenu, CdkMenuItem, ToastHost],
+  imports: [RouterOutlet, RouterLink, NgpMenuTrigger, NgpMenu, NgpMenuItem],
   templateUrl: "./app.html",
   styleUrl: "./app.scss",
 })

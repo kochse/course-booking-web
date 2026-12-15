@@ -56,99 +56,108 @@
   </button>
 </form>
 
-<kw-tabs #tabs label="Dozenten-Bereiche" [tabs]="tabLabels()" [(selectedIndex)]="activeTab" />
+<div ngpTabset id="kw-instructor-tabs" [(ngpTabsetValue)]="activeTab">
+  <div ngpTabList class="tablist" aria-label="Dozenten-Bereiche">
+    @for (tab of tabs(); track tab.value) {
+    <button ngpTabButton [ngpTabButtonValue]="tab.value" type="button" class="tab">
+      {{ tab.label }}
+    </button>
+    }
+  </div>
 
-<div
-  class="tab-body"
-  role="tabpanel"
-  [id]="tabs.panelId(activeTab())"
-  [attr.aria-labelledby]="tabs.tabId(activeTab())"
->
-  @switch (activeTab()) { @case (0) {
-  <div class="card-grid">
-    @for (c of courses(); track c.id) {
-    <article class="card course">
-      <div class="top">
-        <span class="pill">{{ c.category }} · {{ c.format }}</span>
-        <strong class="price">{{ c.priceEur }} €</strong>
-      </div>
-      <h3>{{ c.title }}</h3>
-      <p class="muted">{{ c.subtitle }}</p>
-      <div class="sessions">
-        @for (s of c.sessions; track s.id) {
-        <div class="sess-row">
-          <span>{{ s.dateLabel }} · {{ s.timeLabel }}</span>
-          <strong>{{ s.availableSeats }}/{{ s.totalSeats }} frei</strong>
+  <div ngpTabPanel ngpTabPanelValue="courses" class="tab-body">
+    <div class="card-grid">
+      @for (c of courses(); track c.id) {
+      <article class="card course">
+        <div class="top">
+          <span class="pill">{{ c.category }} · {{ c.format }}</span>
+          <strong class="price">{{ c.priceEur }} €</strong>
         </div>
-        }
-      </div>
-      <div class="card-actions">
-        <button class="btn sm" type="button" (click)="exportCsv(c)">
-          <span class="icon sm" aria-hidden="true">download</span>
-          Teilnehmer CSV ({{ bookingCount(c.id) }})
-        </button>
-        <button class="btn sm" type="button" (click)="openMaterials(c)">
-          <span class="icon sm" aria-hidden="true">folder</span>
-          Unterlagen (R2)
-        </button>
-      </div>
-    </article>
-    } @empty {
-    <div class="empty-state">Dir sind aktuell keine Kurse zugeordnet.</div>
-    }
-  </div>
-  } @case (1) { @if (bookings().length === 0) {
-  <div class="empty-state">Aktuell keine aktiven Buchungen für deine Kurse.</div>
-  } @else {
-  <div class="card-grid">
-    @for (b of bookings(); track b.id) {
-    <article class="card">
-      <div class="top">
-        <span class="pill" [class.success]="b.checkedInAt">
-          {{ b.checkedInAt ? "✓ Eingecheckt" : "Offen" }}
-        </span>
-        <strong class="code">{{ b.bookingCode }}</strong>
-      </div>
-      <h3>{{ b.courseTitle }}</h3>
-      <p class="muted">{{ b.sessionDateLabel }}</p>
-      <p class="muted">
-        <strong>{{ b.participantName }}</strong> ({{ b.participantEmail }}) · {{
-        seatLabel(b.seatCount) }}
-      </p>
-      <div class="card-actions">
-        @if (b.checkedInAt) {
-        <button class="btn sm outline" type="button" (click)="checkIn(b.id, false)">
-          <span class="icon sm" aria-hidden="true">undo</span>
-          Check-in entfernen
-        </button>
-        } @else {
-        <button class="btn sm primary" type="button" (click)="checkIn(b.id, true)">
-          <span class="icon sm" aria-hidden="true">how_to_reg</span>
-          Einchecken
-        </button>
-        }
-      </div>
-    </article>
-    }
-  </div>
-  } } @case (2) { @if (reviews().length === 0) {
-  <div class="empty-state">Noch keine Bewertungen für deine Kurse vorhanden.</div>
-  } @else {
-  <div class="card-grid">
-    @for (r of reviews(); track r.id) {
-    <article class="card">
-      <div class="top">
-        <kw-star-rating size="small" [value]="r.rating" [readonly]="true" />
-        <small class="muted">{{ r.createdAt.slice(0, 10) }}</small>
-      </div>
-      <h3>{{ r.courseTitle }}</h3>
-      <p class="muted">{{ r.authorName }} ({{ r.authorEmail }})</p>
-      @if (r.comment) {
-      <p class="comment">„{{ r.comment }}“</p>
+        <h3>{{ c.title }}</h3>
+        <p class="muted">{{ c.subtitle }}</p>
+        <div class="sessions">
+          @for (s of c.sessions; track s.id) {
+          <div class="sess-row">
+            <span>{{ s.dateLabel }} · {{ s.timeLabel }}</span>
+            <strong>{{ s.availableSeats }}/{{ s.totalSeats }} frei</strong>
+          </div>
+          }
+        </div>
+        <div class="card-actions">
+          <button class="btn sm" type="button" (click)="exportCsv(c)">
+            <span class="icon sm" aria-hidden="true">download</span>
+            Teilnehmer CSV ({{ bookingCount(c.id) }})
+          </button>
+          <button class="btn sm" type="button" (click)="openMaterials(c)">
+            <span class="icon sm" aria-hidden="true">folder</span>
+            Unterlagen (R2)
+          </button>
+        </div>
+      </article>
+      } @empty {
+      <div class="empty-state">Dir sind aktuell keine Kurse zugeordnet.</div>
       }
-    </article>
+    </div>
+  </div>
+
+  <div ngpTabPanel ngpTabPanelValue="participants" class="tab-body">
+    @if (bookings().length === 0) {
+    <div class="empty-state">Aktuell keine aktiven Buchungen für deine Kurse.</div>
+    } @else {
+    <div class="card-grid">
+      @for (b of bookings(); track b.id) {
+      <article class="card">
+        <div class="top">
+          <span class="pill" [class.success]="b.checkedInAt">
+            {{ b.checkedInAt ? "✓ Eingecheckt" : "Offen" }}
+          </span>
+          <strong class="code">{{ b.bookingCode }}</strong>
+        </div>
+        <h3>{{ b.courseTitle }}</h3>
+        <p class="muted">{{ b.sessionDateLabel }}</p>
+        <p class="muted">
+          <strong>{{ b.participantName }}</strong> ({{ b.participantEmail }}) · {{
+          seatLabel(b.seatCount) }}
+        </p>
+        <div class="card-actions">
+          @if (b.checkedInAt) {
+          <button class="btn sm outline" type="button" (click)="checkIn(b.id, false)">
+            <span class="icon sm" aria-hidden="true">undo</span>
+            Check-in entfernen
+          </button>
+          } @else {
+          <button class="btn sm primary" type="button" (click)="checkIn(b.id, true)">
+            <span class="icon sm" aria-hidden="true">how_to_reg</span>
+            Einchecken
+          </button>
+          }
+        </div>
+      </article>
+      }
+    </div>
     }
   </div>
-  } } }
+
+  <div ngpTabPanel ngpTabPanelValue="reviews" class="tab-body">
+    @if (reviews().length === 0) {
+    <div class="empty-state">Noch keine Bewertungen für deine Kurse vorhanden.</div>
+    } @else {
+    <div class="card-grid">
+      @for (r of reviews(); track r.id) {
+      <article class="card">
+        <div class="top">
+          <kw-star-rating size="small" [value]="r.rating" [readonly]="true" />
+          <small class="muted">{{ r.createdAt.slice(0, 10) }}</small>
+        </div>
+        <h3>{{ r.courseTitle }}</h3>
+        <p class="muted">{{ r.authorName }} ({{ r.authorEmail }})</p>
+        @if (r.comment) {
+        <p class="comment">„{{ r.comment }}“</p>
+        }
+      </article>
+      }
+    </div>
+    }
+  </div>
 </div>
 }

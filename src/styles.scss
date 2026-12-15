@@ -1,7 +1,6 @@
 @use "@angular/cdk" as cdk;
 
 // CDK structural styles (overlay container, backdrop, visually-hidden helper).
-@include cdk.overlay();
 @include cdk.a11y-visually-hidden();
 
 // ---------------------------------------------------------------------------
@@ -345,46 +344,48 @@ textarea.input {
   align-items: center;
   gap: 10px;
   font-weight: 600;
-  cursor: pointer;
 
-  input {
-    appearance: none;
+  label {
+    cursor: pointer;
+  }
+
+  [ngpSwitch] {
     position: relative;
+    flex-shrink: 0;
     width: 44px;
     height: 24px;
-    margin: 0;
+    padding: 0;
     border-radius: 999px;
     background: var(--kw-surface-3);
     border: 1px solid var(--kw-border);
     cursor: pointer;
     transition: background-color 150ms ease;
 
-    &::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--kw-surface);
-      box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
-      transition: transform 150ms ease;
-    }
-
-    &:checked {
+    &[data-checked] {
       background: var(--kw-primary);
       border-color: var(--kw-primary);
+    }
+  }
 
-      &::after {
-        transform: translateX(20px);
-      }
+  [ngpSwitchThumb] {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--kw-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    transition: transform 150ms ease;
+
+    &[data-checked] {
+      transform: translateX(20px);
     }
   }
 }
 
 // ---------------------------------------------------------------------------
-// Chips (CDK listbox options) and segmented controls
+// Chips and segmented controls (ng-primitives toggle groups)
 // ---------------------------------------------------------------------------
 
 .chip-row {
@@ -404,6 +405,8 @@ textarea.input {
 }
 
 .chip {
+  font: inherit;
+  color: inherit;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -421,7 +424,7 @@ textarea.input {
     background: var(--kw-surface-2);
   }
 
-  &[aria-selected="true"] {
+  &[data-selected] {
     background: var(--kw-primary);
     border-color: var(--kw-primary);
     color: var(--kw-on-primary);
@@ -443,13 +446,15 @@ textarea.input {
 
   .segment {
     padding: 7px 16px;
+    border: 0;
+    background: none;
     border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
     color: var(--kw-text-muted);
     cursor: pointer;
 
-    &[aria-selected="true"] {
+    &[data-selected] {
       background: var(--kw-surface);
       color: var(--kw-text);
       box-shadow: var(--kw-shadow);
@@ -646,7 +651,12 @@ textarea.input {
 // CDK menu
 // ---------------------------------------------------------------------------
 
+// ngpMenu sets top/left (floating-ui); the panel itself must be absolutely positioned.
 .menu {
+  position: absolute;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   min-width: 220px;
   padding: 6px;
   border-radius: var(--kw-radius);
@@ -707,16 +717,23 @@ textarea.input {
 }
 
 // ---------------------------------------------------------------------------
-// CDK dialog
+// Dialogs (ng-primitives ngpDialogOverlay / ngpDialog)
 // ---------------------------------------------------------------------------
 
-.cdk-overlay-dark-backdrop {
+.kw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
   background: rgb(15 23 42 / 55%);
+  animation: kw-fade-in 160ms ease-out;
 }
 
-.cdk-dialog-container {
-  display: block;
-  width: 100%;
+.kw-dialog {
+  width: min(var(--kw-dialog-width, 480px), 95vw);
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 24px;
@@ -727,10 +744,141 @@ textarea.input {
   outline: none;
 }
 
+@keyframes kw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes kw-dialog-in {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.98);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tabs (ng-primitives ngpTabset)
+// ---------------------------------------------------------------------------
+
+.tablist {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--kw-border-soft);
+  overflow-x: auto;
+
+  &.stretch .tab {
+    flex: 1;
+  }
+}
+
+.tab {
+  position: relative;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--kw-text-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--kw-radius-sm) var(--kw-radius-sm) 0 0;
+
+  &:hover {
+    background: var(--kw-surface-2);
+  }
+
+  &[data-active] {
+    color: var(--kw-primary);
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--kw-primary);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kw-focus);
+    outline-offset: -2px;
+  }
+}
+
+[ngpTabPanel]:not([data-active]) {
+  display: none;
+}
+
+[ngpTabPanel]:focus-visible {
+  outline: 2px solid var(--kw-focus);
+  outline-offset: 4px;
+  border-radius: var(--kw-radius-sm);
+}
+
+// ---------------------------------------------------------------------------
+// Toasts (ng-primitives toast manager)
+// ---------------------------------------------------------------------------
+
+.kw-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, calc(-1 * var(--ngp-toast-offset, 0px)));
+  z-index: var(--ngp-toast-z-index);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 18px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  animation: kw-toast-in 160ms ease-out;
+
+  &:not([data-visible="true"]):not([data-visible=""]) {
+    visibility: hidden;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 15%);
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+html.dark-theme .kw-toast {
+  background: #e2e8f0;
+  color: #0f172a;
+
+  .close {
+    background: rgb(15 23 42 / 10%);
+  }
+}
+
+@keyframes kw-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (max-width: 860px) {
+  [data-ngp-toast-container] {
+    bottom: 96px !important;
   }
 }
 

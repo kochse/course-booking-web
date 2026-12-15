@@ -1,5 +1,4 @@
-import { Dialog } from "@angular/cdk/dialog";
-import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
+import { NgpRadioGroup, NgpRadioIndicator, NgpRadioItem } from "ng-primitives/radio";
 import { DecimalPipe } from "@angular/common";
 import {
   Component,
@@ -11,6 +10,7 @@ import {
   signal,
   untracked,
 } from "@angular/core";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { FormsModule } from "@angular/forms";
 import { Meta, Title } from "@angular/platform-browser";
 import { RouterLink } from "@angular/router";
@@ -24,14 +24,22 @@ import { BookingDialog, type BookingDialogData } from "./booking-dialog";
 
 @Component({
   selector: "kw-course-detail",
-  imports: [DecimalPipe, FormsModule, RouterLink, CdkListbox, CdkOption, StarRating],
+  imports: [
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    NgpRadioGroup,
+    NgpRadioItem,
+    NgpRadioIndicator,
+    StarRating,
+  ],
   templateUrl: "./course-detail.html",
   styleUrl: "./course-detail.scss",
 })
 export class CourseDetailPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(NgpDialogManager);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
 
@@ -142,10 +150,8 @@ export class CourseDetailPage {
       void this.store.openAuthDialog();
       return;
     }
-    openDialog<unknown, BookingDialogData, BookingDialog>(this.dialog, BookingDialog, {
+    openDialog<unknown, BookingDialogData>(this.dialog, BookingDialog, {
       data: { course, session },
-      width: "520px",
-      ariaLabelledBy: "kw-booking-title",
     });
   }
 }

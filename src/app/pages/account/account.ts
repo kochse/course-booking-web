@@ -1,5 +1,5 @@
-import { Dialog } from "@angular/cdk/dialog";
 import { Component, afterNextRender, effect, inject, signal, untracked } from "@angular/core";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 
@@ -18,7 +18,7 @@ import { LoginRequired } from "../../shared/login-required";
 export class AccountPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(NgpDialogManager);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 

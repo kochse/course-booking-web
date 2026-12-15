@@ -1,4 +1,3 @@
-import { Dialog } from "@angular/cdk/dialog";
 import {
   Component,
   afterNextRender,
@@ -8,6 +7,7 @@ import {
   signal,
   untracked,
 } from "@angular/core";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { FormsModule } from "@angular/forms";
 
 import { Api, enc } from "../../core/api";
@@ -16,19 +16,27 @@ import { KursweltStore } from "../../core/store";
 import { LoginRequired } from "../../shared/login-required";
 import { StarRating } from "../../shared/star-rating";
 import { openDialog } from "../../ui/dialog";
-import { Tabs } from "../../ui/tabs";
+import { NgpTabButton, NgpTabList, NgpTabPanel, NgpTabset } from "ng-primitives/tabs";
 import { MaterialsDialog } from "./materials-dialog";
 
 @Component({
   selector: "kw-instructor",
-  imports: [FormsModule, Tabs, LoginRequired, StarRating],
+  imports: [
+    FormsModule,
+    NgpTabset,
+    NgpTabList,
+    NgpTabButton,
+    NgpTabPanel,
+    LoginRequired,
+    StarRating,
+  ],
   templateUrl: "./instructor.html",
   styleUrl: "./instructor.scss",
 })
 export class InstructorPage {
   protected readonly store = inject(KursweltStore);
   private readonly api = inject(Api);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(NgpDialogManager);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -38,11 +46,11 @@ export class InstructorPage {
   protected readonly checkInCode = signal("");
   protected readonly checkInBusy = signal(false);
   protected readonly seatLabel = seatLabel;
-  protected readonly activeTab = signal(0);
-  protected readonly tabLabels = computed(() => [
-    `Meine Kurse (${this.courses().length})`,
-    `Teilnehmende (${this.bookings().length})`,
-    `Bewertungen (${this.reviews().length})`,
+  protected readonly activeTab = signal<string | undefined>("courses");
+  protected readonly tabs = computed(() => [
+    { value: "courses", label: `Meine Kurse (${this.courses().length})` },
+    { value: "participants", label: `Teilnehmende (${this.bookings().length})` },
+    { value: "reviews", label: `Bewertungen (${this.reviews().length})` },
   ]);
 
   protected readonly checkedInCount = computed(
@@ -152,8 +160,6 @@ export class InstructorPage {
   protected openMaterials(course: Course) {
     openDialog(this.dialog, MaterialsDialog, {
       data: course,
-      width: "560px",
-      ariaLabelledBy: "kw-materials-title",
     });
   }
 }

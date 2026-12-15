@@ -14,14 +14,16 @@
 } @else {
 <div
   class="segmented filter"
-  cdkListbox
-  cdkListboxOrientation="horizontal"
+  ngpToggleGroup
+  [ngpToggleGroupAllowDeselection]="false"
   aria-label="Buchungen filtern"
-  [cdkListboxValue]="[filter()]"
-  (cdkListboxValueChange)="filter.set($any($event.value[0]))"
+  [ngpToggleGroupValue]="[filter()]"
+  (ngpToggleGroupValueChange)="filter.set($any($event[0]))"
 >
   @for (f of filters; track f) {
-  <div class="segment" [cdkOption]="f">{{ f }}</div>
+  <button type="button" class="segment" ngpToggleGroupItem [ngpToggleGroupItemValue]="f">
+    {{ f }}
+  </button>
   }
 </div>
 
@@ -83,53 +85,39 @@
         <button
           class="btn icon-only"
           type="button"
-          [cdkMenuTriggerFor]="more"
+          [ngpMenuTrigger]="more"
+          ngpMenuTriggerPlacement="bottom-end"
           [attr.aria-label]="'Weitere Aktionen für ' + b.bookingCode"
         >
           <span class="icon" aria-hidden="true">more_vert</span>
         </button>
         <ng-template #more>
-          <div class="menu" cdkMenu>
-            <button
-              class="menu-item"
-              cdkMenuItem
-              type="button"
-              (cdkMenuItemTriggered)="openReview(b)"
-            >
+          <div class="menu" ngpMenu>
+            <button class="menu-item" ngpMenuItem type="button" (click)="openReview(b)">
               <span class="icon" aria-hidden="true">star</span>
               Bewerten
             </button>
             @if (alternativeSessions(b).length > 0) {
-            <button
-              class="menu-item"
-              cdkMenuItem
-              type="button"
-              (cdkMenuItemTriggered)="openReschedule(b)"
-            >
+            <button class="menu-item" ngpMenuItem type="button" (click)="openReschedule(b)">
               <span class="icon" aria-hidden="true">event_repeat</span>
               Umbuchen
             </button>
             }
             <hr class="divider" />
-            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'certificate.pdf')">
+            <a class="menu-item" ngpMenuItem [href]="docUrl(b, 'certificate.pdf')">
               <span class="icon" aria-hidden="true">workspace_premium</span>
               Zertifikat (PDF)
             </a>
-            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'invoice.pdf')">
+            <a class="menu-item" ngpMenuItem [href]="docUrl(b, 'invoice.pdf')">
               <span class="icon" aria-hidden="true">receipt_long</span>
               Rechnung (PDF)
             </a>
-            <a class="menu-item" cdkMenuItem [href]="docUrl(b, 'calendar.ics')">
+            <a class="menu-item" ngpMenuItem [href]="docUrl(b, 'calendar.ics')">
               <span class="icon" aria-hidden="true">calendar_add_on</span>
               Kalender (.ics)
             </a>
             <hr class="divider" />
-            <button
-              class="menu-item danger"
-              cdkMenuItem
-              type="button"
-              (cdkMenuItemTriggered)="cancel(b)"
-            >
+            <button class="menu-item danger" ngpMenuItem type="button" (click)="cancel(b)">
               <span class="icon" aria-hidden="true">cancel</span>
               Stornieren
             </button>

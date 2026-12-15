@@ -1,5 +1,5 @@
-import { DialogRef } from "@angular/cdk/dialog";
-import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
+import { NgpDialog, NgpDialogOverlay, NgpDialogTitle, injectDialogRef } from "ng-primitives/dialog";
+import { NgpToggleGroup, NgpToggleGroupItem } from "ng-primitives/toggle-group";
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -28,116 +28,149 @@ interface AiResult {
 
 @Component({
   selector: "kw-ai-advisor-dialog",
-  imports: [FormsModule, RouterLink, CdkListbox, CdkOption],
+  imports: [
+    NgpDialog,
+    NgpDialogOverlay,
+    NgpDialogTitle,
+    FormsModule,
+    RouterLink,
+    NgpToggleGroup,
+    NgpToggleGroupItem,
+  ],
   template: `
-    <div class="dialog">
-      <div class="dialog-head">
-        <div>
-          <span class="pill primary"
-            ><span class="icon sm" aria-hidden="true">auto_awesome</span> Cloudflare Workers
-            AI</span
-          >
-          <h2 id="kw-ai-title">KI-Kursberater</h2>
-          <p>
-            Beschreibe dein Lernziel — ich finde die passendsten Kurse aus unserem Live-Katalog.
-          </p>
-        </div>
-        <button class="btn icon-only" type="button" (click)="ref.close()" aria-label="Schließen">
-          <span class="icon" aria-hidden="true">close</span>
-        </button>
-      </div>
+    <div ngpDialogOverlay class="kw-overlay">
+      <div ngpDialog class="kw-dialog" style="--kw-dialog-width: 640px">
+        <div class="dialog">
+          <div class="dialog-head">
+            <div>
+              <span class="pill primary"
+                ><span class="icon sm" aria-hidden="true">auto_awesome</span> Cloudflare Workers
+                AI</span
+              >
+              <h2 ngpDialogTitle id="kw-ai-title">KI-Kursberater</h2>
+              <p>
+                Beschreibe dein Lernziel — ich finde die passendsten Kurse aus unserem Live-Katalog.
+              </p>
+            </div>
+            <button
+              class="btn icon-only"
+              type="button"
+              (click)="ref.close()"
+              aria-label="Schließen"
+            >
+              <span class="icon" aria-hidden="true">close</span>
+            </button>
+          </div>
 
-      <div class="quick-row" role="group" aria-label="Beispiel-Ziele">
-        @for (prompt of quickPrompts; track prompt) {
-          <button
-            class="chip"
-            type="button"
-            (click)="useQuickPrompt(prompt)"
-            [disabled]="loading()"
-          >
-            {{ prompt }}
-          </button>
-        }
-      </div>
-
-      <form class="form-stack" (ngSubmit)="ask()">
-        <label class="field">
-          Dein Lernziel
-          <textarea
-            class="input"
-            name="goal"
-            rows="2"
-            required
-            [(ngModel)]="goal"
-            placeholder="z. B. Ich bin Einsteiger und suche einen praxisnahen Online-Workshop zu KI oder Design…"
-          ></textarea>
-        </label>
-
-        <div class="field">
-          <span id="kw-ai-level">Level</span>
-          <div
-            class="chip-row"
-            cdkListbox
-            cdkListboxOrientation="horizontal"
-            aria-labelledby="kw-ai-level"
-            [cdkListboxValue]="[level()]"
-            (cdkListboxValueChange)="level.set($any($event.value[0]))"
-          >
-            @for (l of levels; track l) {
-              <div class="chip" [cdkOption]="l">{{ l }}</div>
+          <div class="quick-row" role="group" aria-label="Beispiel-Ziele">
+            @for (prompt of quickPrompts; track prompt) {
+              <button
+                class="chip"
+                type="button"
+                (click)="useQuickPrompt(prompt)"
+                [disabled]="loading()"
+              >
+                {{ prompt }}
+              </button>
             }
           </div>
-        </div>
 
-        <div class="field">
-          <span id="kw-ai-budget">Max. Budget</span>
-          <div
-            class="chip-row"
-            cdkListbox
-            cdkListboxOrientation="horizontal"
-            aria-labelledby="kw-ai-budget"
-            [cdkListboxValue]="[maxBudget()]"
-            (cdkListboxValueChange)="maxBudget.set($any($event.value[0]))"
-          >
-            @for (b of budgets; track b) {
-              <div class="chip" [cdkOption]="b">{{ budgetLabel(b) }}</div>
-            }
-          </div>
-        </div>
+          <form class="form-stack" (ngSubmit)="ask()">
+            <label class="field">
+              Dein Lernziel
+              <textarea
+                class="input"
+                name="goal"
+                rows="2"
+                required
+                [(ngModel)]="goal"
+                placeholder="z. B. Ich bin Einsteiger und suche einen praxisnahen Online-Workshop zu KI oder Design…"
+              ></textarea>
+            </label>
 
-        <button class="btn ai lg" type="submit" [disabled]="loading() || !goal().trim()">
-          @if (loading()) {
-            <span class="spinner" aria-hidden="true"></span>
-          } @else {
-            <span class="icon" aria-hidden="true">auto_awesome</span>
-          }
-          {{ loading() ? "KI analysiert Katalog…" : "Kurse empfehlen lassen" }}
-        </button>
-      </form>
-
-      @if (error()) {
-        <div class="status-box error" role="alert">{{ error() }}</div>
-      }
-
-      @if (result(); as r) {
-        <section class="result" aria-live="polite" aria-label="Empfehlungen">
-          <p class="summary">{{ r.summary }}</p>
-          @for (rec of r.recommendations; track rec.courseId) {
-            <a class="rec" [routerLink]="['/course', rec.courseId]" (click)="ref.close()">
-              <div class="rec-top">
-                <span class="pill success">{{ rec.matchScore }} % Match</span>
-                <strong>{{ rec.priceEur }} €</strong>
+            <div class="field">
+              <span id="kw-ai-level">Level</span>
+              <div
+                class="chip-row"
+                ngpToggleGroup
+                [ngpToggleGroupAllowDeselection]="false"
+                aria-labelledby="kw-ai-level"
+                [ngpToggleGroupValue]="[level()]"
+                (ngpToggleGroupValueChange)="level.set($any($event[0]))"
+              >
+                @for (l of levels; track l) {
+                  <button
+                    type="button"
+                    class="chip"
+                    ngpToggleGroupItem
+                    [ngpToggleGroupItemValue]="l"
+                  >
+                    {{ l }}
+                  </button>
+                }
               </div>
-              <h3>{{ rec.title }}</h3>
-              <p class="muted">{{ rec.reason }}</p>
-              <small class="muted">
-                {{ rec.category }} · {{ rec.level }} ·
-                {{ rec.availableSeats > 0 ? rec.availableSeats + " Plätze frei" : "Ausgebucht" }}
-              </small>
-            </a>
+            </div>
+
+            <div class="field">
+              <span id="kw-ai-budget">Max. Budget</span>
+              <div
+                class="chip-row"
+                ngpToggleGroup
+                [ngpToggleGroupAllowDeselection]="false"
+                aria-labelledby="kw-ai-budget"
+                [ngpToggleGroupValue]="[maxBudget()]"
+                (ngpToggleGroupValueChange)="maxBudget.set($any($event[0]))"
+              >
+                @for (b of budgets; track b) {
+                  <button
+                    type="button"
+                    class="chip"
+                    ngpToggleGroupItem
+                    [ngpToggleGroupItemValue]="b"
+                  >
+                    {{ budgetLabel(b) }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <button class="btn ai lg" type="submit" [disabled]="loading() || !goal().trim()">
+              @if (loading()) {
+                <span class="spinner" aria-hidden="true"></span>
+              } @else {
+                <span class="icon" aria-hidden="true">auto_awesome</span>
+              }
+              {{ loading() ? "KI analysiert Katalog…" : "Kurse empfehlen lassen" }}
+            </button>
+          </form>
+
+          @if (error()) {
+            <div class="status-box error" role="alert">{{ error() }}</div>
           }
-        </section>
-      }
+
+          @if (result(); as r) {
+            <section class="result" aria-live="polite" aria-label="Empfehlungen">
+              <p class="summary">{{ r.summary }}</p>
+              @for (rec of r.recommendations; track rec.courseId) {
+                <a class="rec" [routerLink]="['/course', rec.courseId]" (click)="ref.close()">
+                  <div class="rec-top">
+                    <span class="pill success">{{ rec.matchScore }} % Match</span>
+                    <strong>{{ rec.priceEur }} €</strong>
+                  </div>
+                  <h3>{{ rec.title }}</h3>
+                  <p class="muted">{{ rec.reason }}</p>
+                  <small class="muted">
+                    {{ rec.category }} · {{ rec.level }} ·
+                    {{
+                      rec.availableSeats > 0 ? rec.availableSeats + " Plätze frei" : "Ausgebucht"
+                    }}
+                  </small>
+                </a>
+              }
+            </section>
+          }
+        </div>
+      </div>
     </div>
   `,
   styles: `
@@ -185,7 +218,7 @@ interface AiResult {
 })
 export class AiAdvisorDialog {
   private readonly api = inject(Api);
-  protected readonly ref = inject(DialogRef);
+  protected readonly ref = injectDialogRef();
 
   protected readonly quickPrompts = [
     "Ich möchte moderne Mobile-Apps entwickeln",

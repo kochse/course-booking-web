@@ -1,7 +1,7 @@
-import { Dialog } from "@angular/cdk/dialog";
-import { CdkListbox, CdkOption } from "@angular/cdk/listbox";
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
+import { NgpToggleGroup, NgpToggleGroupItem } from "ng-primitives/toggle-group";
+import { NgpMenu, NgpMenuItem, NgpMenuTrigger } from "ng-primitives/menu";
 import { Component, afterNextRender, computed, inject, signal } from "@angular/core";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
 import { API_BASE, enc } from "../../core/api";
@@ -20,13 +20,21 @@ import {
 
 @Component({
   selector: "kw-bookings",
-  imports: [RouterLink, CdkListbox, CdkOption, CdkMenu, CdkMenuItem, CdkMenuTrigger, LoginRequired],
+  imports: [
+    RouterLink,
+    NgpToggleGroup,
+    NgpToggleGroupItem,
+    NgpMenu,
+    NgpMenuItem,
+    NgpMenuTrigger,
+    LoginRequired,
+  ],
   templateUrl: "./bookings.html",
   styleUrl: "./bookings.scss",
 })
 export class BookingsPage {
   protected readonly store = inject(KursweltStore);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(NgpDialogManager);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -99,24 +107,18 @@ export class BookingsPage {
   protected openTicket(b: Booking) {
     openDialog(this.dialog, TicketDialog, {
       data: b,
-      width: "380px",
-      ariaLabelledBy: "kw-ticket-title",
     });
   }
 
   protected openReschedule(b: Booking) {
     openDialog(this.dialog, RescheduleDialog, {
       data: { booking: b, alternatives: this.alternativeSessions(b) },
-      width: "460px",
-      ariaLabelledBy: "kw-reschedule-title",
     });
   }
 
   protected openReview(b: Booking) {
     openDialog(this.dialog, ReviewDialog, {
       data: b,
-      width: "460px",
-      ariaLabelledBy: "kw-review-title",
     });
   }
 

@@ -1,4 +1,4 @@
-import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
+import { NgpDialog, NgpDialogOverlay, NgpDialogTitle, injectDialogRef } from "ng-primitives/dialog";
 import { DecimalPipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -9,75 +9,84 @@ import { KursweltStore } from "../../core/store";
 
 @Component({
   selector: "kw-materials-dialog",
-  imports: [DecimalPipe, FormsModule],
+  imports: [NgpDialog, NgpDialogOverlay, NgpDialogTitle, DecimalPipe, FormsModule],
   template: `
-    <div class="dialog">
-      <div class="dialog-head">
-        <div>
-          <h2 id="kw-materials-title">Kursunterlagen (R2)</h2>
-          <p>{{ course.title }}</p>
-        </div>
-        <button class="btn icon-only" type="button" (click)="ref.close()" aria-label="Schließen">
-          <span class="icon" aria-hidden="true">close</span>
-        </button>
-      </div>
+    <div ngpDialogOverlay class="kw-overlay">
+      <div ngpDialog class="kw-dialog" style="--kw-dialog-width: 560px">
+        <div class="dialog">
+          <div class="dialog-head">
+            <div>
+              <h2 ngpDialogTitle id="kw-materials-title">Kursunterlagen (R2)</h2>
+              <p>{{ course.title }}</p>
+            </div>
+            <button
+              class="btn icon-only"
+              type="button"
+              (click)="ref.close()"
+              aria-label="Schließen"
+            >
+              <span class="icon" aria-hidden="true">close</span>
+            </button>
+          </div>
 
-      <form class="upload" (ngSubmit)="upload()">
-        <label class="field">
-          Titel (optional)
-          <input class="input" name="title" [(ngModel)]="title" />
-        </label>
-        <div class="file-row">
-          <input
-            #fileInput
-            id="kw-material-file"
-            type="file"
-            class="cdk-visually-hidden"
-            (change)="onFile(fileInput.files)"
-          />
-          <label for="kw-material-file" class="btn outline file-btn">
-            <span class="icon" aria-hidden="true">attach_file</span>
-            <span class="file-name">{{ file()?.name ?? "Datei auswählen" }}</span>
-          </label>
-          <button class="btn primary" type="submit" [disabled]="busy() || !file()">
-            <span class="icon" aria-hidden="true">cloud_upload</span>
-            {{ busy() ? "Lade hoch…" : "In R2 hochladen" }}
-          </button>
-        </div>
-      </form>
-
-      @if (loading()) {
-        <div class="center-spinner">
-          <span class="spinner lg" role="progressbar" aria-label="Lade Unterlagen"></span>
-        </div>
-      } @else if (materials().length === 0) {
-        <p class="muted">Noch keine Unterlagen hochgeladen.</p>
-      } @else {
-        <ul class="list">
-          @for (m of materials(); track m.id) {
-            <li>
-              <span class="icon" aria-hidden="true">description</span>
-              <div class="grow">
-                <strong>{{ m.title }}</strong>
-                <small class="muted"
-                  >{{ m.fileName }} · {{ m.sizeBytes / 1024 | number: "1.1-1" }} KB</small
-                >
-              </div>
-              <button
-                class="btn icon-only danger"
-                type="button"
-                (click)="remove(m)"
-                [attr.aria-label]="'Unterlage ' + m.title + ' löschen'"
-              >
-                <span class="icon" aria-hidden="true">delete</span>
+          <form class="upload" (ngSubmit)="upload()">
+            <label class="field">
+              Titel (optional)
+              <input class="input" name="title" [(ngModel)]="title" />
+            </label>
+            <div class="file-row">
+              <input
+                #fileInput
+                id="kw-material-file"
+                type="file"
+                class="cdk-visually-hidden"
+                (change)="onFile(fileInput.files)"
+              />
+              <label for="kw-material-file" class="btn outline file-btn">
+                <span class="icon" aria-hidden="true">attach_file</span>
+                <span class="file-name">{{ file()?.name ?? "Datei auswählen" }}</span>
+              </label>
+              <button class="btn primary" type="submit" [disabled]="busy() || !file()">
+                <span class="icon" aria-hidden="true">cloud_upload</span>
+                {{ busy() ? "Lade hoch…" : "In R2 hochladen" }}
               </button>
-            </li>
-          }
-        </ul>
-      }
+            </div>
+          </form>
 
-      <div class="dialog-actions">
-        <button class="btn" type="button" (click)="ref.close()">Schließen</button>
+          @if (loading()) {
+            <div class="center-spinner">
+              <span class="spinner lg" role="progressbar" aria-label="Lade Unterlagen"></span>
+            </div>
+          } @else if (materials().length === 0) {
+            <p class="muted">Noch keine Unterlagen hochgeladen.</p>
+          } @else {
+            <ul class="list">
+              @for (m of materials(); track m.id) {
+                <li>
+                  <span class="icon" aria-hidden="true">description</span>
+                  <div class="grow">
+                    <strong>{{ m.title }}</strong>
+                    <small class="muted"
+                      >{{ m.fileName }} · {{ m.sizeBytes / 1024 | number: "1.1-1" }} KB</small
+                    >
+                  </div>
+                  <button
+                    class="btn icon-only danger"
+                    type="button"
+                    (click)="remove(m)"
+                    [attr.aria-label]="'Unterlage ' + m.title + ' löschen'"
+                  >
+                    <span class="icon" aria-hidden="true">delete</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="dialog-actions">
+            <button class="btn" type="button" (click)="ref.close()">Schließen</button>
+          </div>
+        </div>
       </div>
     </div>
   `,
@@ -129,8 +138,8 @@ import { KursweltStore } from "../../core/store";
 export class MaterialsDialog {
   private readonly api = inject(Api);
   private readonly store = inject(KursweltStore);
-  protected readonly course = inject<Course>(DIALOG_DATA);
-  protected readonly ref = inject(DialogRef);
+  protected readonly course = injectDialogRef<Course>().data;
+  protected readonly ref = injectDialogRef();
 
   protected readonly materials = signal<CourseMaterial[]>([]);
   protected readonly loading = signal(true);

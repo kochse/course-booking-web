@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from "@angular/common";
 import { Injectable, PLATFORM_ID, computed, inject, signal } from "@angular/core";
-import { Dialog } from "@angular/cdk/dialog";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { Router } from "@angular/router";
 
 import { API_BASE, Api, NetworkError, enc } from "./api";
@@ -26,7 +26,7 @@ export type AuthDialogMode = "login" | "register" | "forgot" | "reset";
 export class KursweltStore {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(NgpDialogManager);
   private readonly router = inject(Router);
   readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -148,8 +148,6 @@ export class KursweltStore {
     if (this.dialog.getDialogById("auth-dialog")) return;
     openDialog(this.dialog, AuthDialog, {
       id: "auth-dialog",
-      width: "460px",
-      ariaLabelledBy: "kw-auth-title",
       data: { mode, resetToken },
     });
   }

@@ -252,7 +252,7 @@ ul {
     outline-offset: 2px;
   }
 
-  &[aria-selected="true"] {
+  &[data-checked] {
     border-color: var(--kw-primary);
     background: var(--kw-primary-soft);
     color: var(--kw-on-primary-soft);
@@ -266,7 +266,7 @@ ul {
     }
   }
 
-  &[aria-disabled="true"] {
+  &[data-disabled] {
     cursor: not-allowed;
     opacity: 0.6;
   }

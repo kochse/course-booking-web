@@ -55,7 +55,8 @@
       <button
         class="btn outline user-btn"
         type="button"
-        [cdkMenuTriggerFor]="userMenu"
+        [ngpMenuTrigger]="userMenu"
+        ngpMenuTriggerPlacement="bottom-end"
         [attr.aria-label]="'Benutzermenü: ' + user.name"
       >
         <span class="icon" aria-hidden="true">account_circle</span>
@@ -63,27 +64,22 @@
         <span class="icon sm" aria-hidden="true">expand_more</span>
       </button>
       <ng-template #userMenu>
-        <div class="menu" cdkMenu>
+        <div class="menu" ngpMenu>
           <div class="menu-header">
             <strong>{{ user.name }}</strong>
             <small>{{ user.email }}</small>
           </div>
           <hr class="divider" />
-          <a class="menu-item" cdkMenuItem routerLink="/account">
+          <a class="menu-item" ngpMenuItem routerLink="/account">
             <span class="icon" aria-hidden="true">manage_accounts</span>
             Konto &amp; Passkeys
           </a>
-          <a class="menu-item" cdkMenuItem routerLink="/bookings">
+          <a class="menu-item" ngpMenuItem routerLink="/bookings">
             <span class="icon" aria-hidden="true">confirmation_number</span>
             Meine Buchungen
           </a>
           <hr class="divider" />
-          <button
-            class="menu-item"
-            cdkMenuItem
-            type="button"
-            (cdkMenuItemTriggered)="store.signOut()"
-          >
+          <button class="menu-item" ngpMenuItem type="button" (click)="store.signOut()">
             <span class="icon" aria-hidden="true">logout</span>
             Abmelden
           </button>
@@ -134,5 +130,3 @@
   </a>
   }
 </nav>
-
-<kw-toast-host />

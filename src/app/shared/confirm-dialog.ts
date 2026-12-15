@@ -1,5 +1,6 @@
-import { DIALOG_DATA, Dialog, DialogRef } from "@angular/cdk/dialog";
-import { Component, inject } from "@angular/core";
+import { NgpDialog, NgpDialogOverlay, NgpDialogTitle, injectDialogRef } from "ng-primitives/dialog";
+import { Component } from "@angular/core";
+import { NgpDialogManager } from "ng-primitives/dialog";
 import { firstValueFrom } from "rxjs";
 
 import { openDialog } from "../ui/dialog";
@@ -12,26 +13,30 @@ export interface ConfirmDialogData {
 }
 
 @Component({
+  imports: [NgpDialog, NgpDialogOverlay, NgpDialogTitle],
   selector: "kw-confirm-dialog",
-  host: { role: "alertdialog" },
   template: `
-    <div class="dialog">
-      <div class="dialog-head">
-        <h2 [id]="titleId">{{ data.title }}</h2>
-      </div>
-      <p class="message">{{ data.message }}</p>
-      <div class="dialog-actions">
-        <button class="btn" type="button" (click)="ref.close(false)">Abbrechen</button>
-        <button
-          class="btn"
-          [class.primary]="!data.danger"
-          [class.danger]="data.danger"
-          [class.solid]="data.danger"
-          type="button"
-          (click)="ref.close(true)"
-        >
-          {{ data.confirmLabel ?? "Bestätigen" }}
-        </button>
+    <div ngpDialogOverlay class="kw-overlay">
+      <div ngpDialog class="kw-dialog" ngpDialogRole="alertdialog" style="--kw-dialog-width: 420px">
+        <div class="dialog">
+          <div class="dialog-head">
+            <h2 ngpDialogTitle [id]="titleId">{{ data.title }}</h2>
+          </div>
+          <p class="message">{{ data.message }}</p>
+          <div class="dialog-actions">
+            <button class="btn" type="button" (click)="ref.close(false)">Abbrechen</button>
+            <button
+              class="btn"
+              [class.primary]="!data.danger"
+              [class.danger]="data.danger"
+              [class.solid]="data.danger"
+              type="button"
+              (click)="ref.close(true)"
+            >
+              {{ data.confirmLabel ?? "Bestätigen" }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   `,
@@ -42,17 +47,18 @@ export interface ConfirmDialogData {
   `,
 })
 export class ConfirmDialog {
-  protected readonly data = inject<ConfirmDialogData>(DIALOG_DATA);
-  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly data = injectDialogRef<ConfirmDialogData>().data;
+  protected readonly ref = injectDialogRef<unknown, boolean>();
   protected readonly titleId = "kw-confirm-title";
 }
 
-export async function confirmDialog(dialog: Dialog, data: ConfirmDialogData): Promise<boolean> {
-  const ref = openDialog<boolean, ConfirmDialogData, ConfirmDialog>(dialog, ConfirmDialog, {
+export async function confirmDialog(
+  dialog: NgpDialogManager,
+  data: ConfirmDialogData,
+): Promise<boolean> {
+  const ref = openDialog<boolean, ConfirmDialogData>(dialog, ConfirmDialog, {
     data,
-    width: "420px",
-    ariaLabelledBy: "kw-confirm-title",
     role: "alertdialog",
   });
-  return Boolean(await firstValueFrom(ref.closed));
+  return Boolean((await firstValueFrom(ref.closed)).result);
 }

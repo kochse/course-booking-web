@@ -43,43 +43,48 @@
 
   <div
     class="chip-row"
-    cdkListbox
-    cdkListboxOrientation="horizontal"
+    ngpToggleGroup
+    [ngpToggleGroupAllowDeselection]="false"
     aria-label="Kategorie"
-    [cdkListboxValue]="[store.selectedCategory()]"
-    (cdkListboxValueChange)="onCategoryChange($event.value)"
+    [ngpToggleGroupValue]="[store.selectedCategory()]"
+    (ngpToggleGroupValueChange)="onCategoryChange($event)"
   >
     @for (cat of categories; track cat) {
-    <div class="chip" [cdkOption]="cat">
+    <button type="button" class="chip" ngpToggleGroupItem [ngpToggleGroupItemValue]="cat">
       @if (store.selectedCategory() === cat) {
       <span class="icon sm" aria-hidden="true">check</span>
       } {{ cat }}
-    </div>
+    </button>
     }
   </div>
 
   <div class="row">
     <div
       class="chip-row"
-      cdkListbox
-      cdkListboxOrientation="horizontal"
+      ngpToggleGroup
+      [ngpToggleGroupAllowDeselection]="false"
       aria-label="Format"
-      [cdkListboxValue]="[store.selectedFormat() ?? '']"
-      (cdkListboxValueChange)="onFormatChange($event.value)"
+      [ngpToggleGroupValue]="[store.selectedFormat() ?? '']"
+      (ngpToggleGroupValueChange)="onFormatChange($event)"
     >
       @for (fmt of formats; track fmt) {
-      <div class="chip" [cdkOption]="fmt">{{ fmt || "Alle Formate" }}</div>
+      <button type="button" class="chip" ngpToggleGroupItem [ngpToggleGroupItemValue]="fmt">
+        {{ fmt || "Alle Formate" }}
+      </button>
       }
     </div>
-    <label class="switch">
-      <input
-        type="checkbox"
-        role="switch"
-        [checked]="store.onlyAvailable()"
-        (change)="store.onlyAvailable.set($any($event.target).checked)"
-      />
-      Nur freie Plätze
-    </label>
+    <div class="switch">
+      <button
+        ngpSwitch
+        id="kw-only-available"
+        type="button"
+        [ngpSwitchChecked]="store.onlyAvailable()"
+        (ngpSwitchCheckedChange)="store.onlyAvailable.set($event)"
+      >
+        <span ngpSwitchThumb></span>
+      </button>
+      <label for="kw-only-available">Nur freie Plätze</label>
+    </div>
   </div>
 
   <div class="result-bar">

@@ -156,14 +156,19 @@
       <h2 id="kw-session-label">Termin auswählen</h2>
       <div
         class="sessions"
-        cdkListbox
+        ngpRadioGroup
         aria-labelledby="kw-session-label"
-        [cdkListboxValue]="[selectedSessionId()]"
-        (cdkListboxValueChange)="selectedSessionId.set($any($event.value[0]))"
+        [ngpRadioGroupValue]="selectedSessionId()"
+        (ngpRadioGroupValueChange)="selectedSessionId.set($event)"
       >
         @for (sess of course.sessions; track sess.id) { @let soldOut = sess.availableSeats === 0;
-        <div class="session" [cdkOption]="sess.id" [cdkOptionDisabled]="soldOut">
-          <span class="radio" aria-hidden="true"></span>
+        <div
+          class="session"
+          ngpRadioItem
+          [ngpRadioItemValue]="sess.id"
+          [ngpRadioItemDisabled]="soldOut"
+        >
+          <span class="radio" ngpRadioIndicator aria-hidden="true"></span>
           <div class="session-label">
             <strong>{{ sess.dateLabel }}</strong>
             <small>{{ sess.timeLabel }} · {{ sess.location }}</small>
