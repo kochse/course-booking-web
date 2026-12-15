@@ -1,0 +1,74 @@
+import { Meta, ColorPalette, ColorItem, Typeset } from "@storybook/addon-docs/blocks";
+
+<Meta title="Design System/Tokens" />
+
+# KursWelt — Design System & Tokens
+
+Farben und Typografie aus der Figma-Datei „KursWelt – Course Booking App“ (Seite 🎨 Design System).
+In der App liegen sie als CSS-Variablen in `src/styles.scss`; der Dunkelmodus (`html.dark-theme`)
+überschreibt dieselben Variablen.
+
+## Farbpalette
+
+<ColorPalette>
+  <ColorItem title="Primary" subtitle="--kw-primary" colors={["#1d4ed8"]} />
+  <ColorItem title="Secondary" subtitle="--kw-accent" colors={["#0f766e"]} />
+  <ColorItem title="Background" subtitle="--kw-bg" colors={["#f8fafc"]} />
+  <ColorItem title="Surface" subtitle="--kw-surface" colors={["#ffffff"]} />
+  <ColorItem title="OnSurface" subtitle="--kw-text" colors={["#0f172a"]} />
+  <ColorItem
+    title="Success"
+    subtitle="--kw-success / --kw-success-bg"
+    colors={["#15803d", "#dcfce7"]}
+  />
+  <ColorItem
+    title="Warning"
+    subtitle="--kw-warning / --kw-warning-bg"
+    colors={["#92400e", "#fef3c7"]}
+  />
+  <ColorItem title="Rating Gold" subtitle="--kw-star" colors={["#f59e0b"]} />
+  <ColorItem
+    title="Error"
+    subtitle="Figma #DC2626 (App: --kw-error #B91C1C)"
+    colors={["#dc2626"]}
+  />
+  <ColorItem title="Outline" subtitle="--kw-border" colors={["#cbd5e1"]} />
+  <ColorItem title="OnSurfaceVariant" subtitle="--kw-text-muted" colors={["#475569"]} />
+</ColorPalette>
+
+## Typografie (Inter)
+
+**Headline Large** · 28px Extra Bold
+
+<Typeset fontFamily="Inter" fontSizes={[28]} fontWeight={800} sampleText="KursWelt" />
+
+**Title Large** · 20px Bold
+
+<Typeset
+  fontFamily="Inter"
+  fontSizes={[20]}
+  fontWeight={700}
+  sampleText="Jetpack Compose & SwiftUI Masterclass"
+/>
+
+**Title Medium** · 16px Semi Bold
+
+<Typeset fontFamily="Inter" fontSizes={[16]} fontWeight={600} sampleText="Termin auswählen" />
+
+**Body Medium** · 14px Regular
+
+<Typeset
+  fontFamily="Inter"
+  fontSizes={[14]}
+  fontWeight={400}
+  sampleText="Entdecke praxisnahe Workshops & Live-Kurse"
+/>
+
+**Label Small** · 11px Semi Bold
+
+<Typeset
+  fontFamily="Inter"
+  fontSizes={[11]}
+  fontWeight={600}
+  sampleText="13 PLÄTZE FREI · ONLINE LIVE"
+/>
