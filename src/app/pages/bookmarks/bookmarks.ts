@@ -25,7 +25,7 @@ import { LoginRequired } from "../../shared/login-required";
     } @else if (store.bookmarkedCourses().length === 0) {
       <div class="empty-state">
         <span class="icon" aria-hidden="true">bookmark_add</span>
-        <h3>Deine Merkliste ist leer</h3>
+        <h2>Deine Merkliste ist leer</h2>
         <p>Tippe bei einem Kurs auf das Lesezeichen-Symbol, um ihn hier schnell wiederzufinden.</p>
         <a class="btn primary" routerLink="/">Kurse durchstöbern</a>
       </div>

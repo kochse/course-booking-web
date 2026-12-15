@@ -58,6 +58,7 @@ import { Tabs } from "../ui/tabs";
 
         <kw-tabs
           class="stretch"
+          idPrefix="kw-auth-tabs"
           label="Anmeldeart"
           [tabs]="['Anmelden', 'Konto erstellen']"
           [selectedIndex]="tabIndex()"
@@ -75,142 +76,150 @@ import { Tabs } from "../ui/tabs";
         </div>
       }
 
-      <form #f="ngForm" class="form-stack" (ngSubmit)="submit()">
-        @switch (mode()) {
-          @case ("login") {
-            <label class="field">
-              Benutzername oder E-Mail
-              <input
-                class="input"
-                name="identifier"
-                required
-                autocomplete="username"
-                placeholder="z. B. max.muster"
-                [(ngModel)]="identifier"
-              />
-            </label>
+      <div
+        class="panel"
+        [attr.role]="isTabMode() ? 'tabpanel' : null"
+        [attr.id]="isTabMode() ? 'kw-auth-tabs-panel-' + tabIndex() : null"
+        [attr.aria-labelledby]="isTabMode() ? 'kw-auth-tabs-tab-' + tabIndex() : null"
+      >
+        <form #f="ngForm" class="form-stack" (ngSubmit)="submit()">
+          @switch (mode()) {
+            @case ("login") {
+              <label class="field">
+                Benutzername oder E-Mail
+                <input
+                  class="input"
+                  name="identifier"
+                  required
+                  autocomplete="username"
+                  placeholder="z. B. max.muster"
+                  [(ngModel)]="identifier"
+                />
+              </label>
+            }
+            @case ("register") {
+              <label class="field">
+                Benutzername
+                <input
+                  class="input"
+                  name="username"
+                  required
+                  minlength="3"
+                  autocomplete="username"
+                  placeholder="z. B. max.muster"
+                  [(ngModel)]="username"
+                />
+              </label>
+              <label class="field">
+                Vollständiger Name
+                <input
+                  class="input"
+                  name="name"
+                  required
+                  autocomplete="name"
+                  placeholder="Max Mustermann"
+                  [(ngModel)]="name"
+                />
+              </label>
+              <label class="field">
+                E-Mail-Adresse
+                <input
+                  class="input"
+                  type="email"
+                  name="email"
+                  required
+                  email
+                  autocomplete="email"
+                  placeholder="max@beispiel.de"
+                  [(ngModel)]="email"
+                />
+                <span class="hint">Für Buchungsbestätigungen</span>
+              </label>
+            }
+            @case ("forgot") {
+              <label class="field">
+                E-Mail-Adresse deines Kontos
+                <input
+                  class="input"
+                  type="email"
+                  name="email"
+                  required
+                  email
+                  autocomplete="email"
+                  placeholder="max@beispiel.de"
+                  [(ngModel)]="email"
+                />
+              </label>
+            }
+            @case ("reset") {
+              <label class="field">
+                Neues Passwort
+                <input
+                  class="input"
+                  type="password"
+                  name="password"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                  [(ngModel)]="password"
+                />
+                <span class="hint">Mindestens 8 Zeichen</span>
+              </label>
+            }
           }
-          @case ("register") {
-            <label class="field">
-              Benutzername
-              <input
-                class="input"
-                name="username"
-                required
-                minlength="3"
-                autocomplete="username"
-                placeholder="z. B. max.muster"
-                [(ngModel)]="username"
-              />
-            </label>
-            <label class="field">
-              Vollständiger Name
-              <input
-                class="input"
-                name="name"
-                required
-                autocomplete="name"
-                placeholder="Max Mustermann"
-                [(ngModel)]="name"
-              />
-            </label>
-            <label class="field">
-              E-Mail-Adresse
-              <input
-                class="input"
-                type="email"
-                name="email"
-                required
-                email
-                autocomplete="email"
-                placeholder="max@beispiel.de"
-                [(ngModel)]="email"
-              />
-              <span class="hint">Für Buchungsbestätigungen</span>
-            </label>
-          }
-          @case ("forgot") {
-            <label class="field">
-              E-Mail-Adresse deines Kontos
-              <input
-                class="input"
-                type="email"
-                name="email"
-                required
-                email
-                autocomplete="email"
-                placeholder="max@beispiel.de"
-                [(ngModel)]="email"
-              />
-            </label>
-          }
-          @case ("reset") {
-            <label class="field">
-              Neues Passwort
-              <input
-                class="input"
-                type="password"
-                name="password"
-                required
-                minlength="8"
-                autocomplete="new-password"
-                [(ngModel)]="password"
-              />
-              <span class="hint">Mindestens 8 Zeichen</span>
-            </label>
-          }
-        }
 
-        @if (mode() === "login" || mode() === "register") {
-          <div class="field">
-            <label for="kw-auth-password">Passwort</label>
-            <div class="input-group">
-              <input
-                id="kw-auth-password"
-                class="input"
-                name="password"
-                required
-                minlength="6"
-                [type]="showPassword() ? 'text' : 'password'"
-                [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-                [(ngModel)]="password"
-              />
-              <button
-                class="btn icon-only suffix"
-                type="button"
-                (click)="showPassword.set(!showPassword())"
-                [attr.aria-label]="showPassword() ? 'Passwort verbergen' : 'Passwort anzeigen'"
-                [attr.aria-pressed]="showPassword()"
-              >
-                <span class="icon" aria-hidden="true">{{
-                  showPassword() ? "visibility_off" : "visibility"
-                }}</span>
-              </button>
+          @if (mode() === "login" || mode() === "register") {
+            <div class="field">
+              <label for="kw-auth-password">Passwort</label>
+              <div class="input-group">
+                <input
+                  id="kw-auth-password"
+                  class="input"
+                  name="password"
+                  required
+                  minlength="6"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                  [(ngModel)]="password"
+                  aria-describedby="kw-auth-password-hint"
+                />
+                <button
+                  class="btn icon-only suffix"
+                  type="button"
+                  (click)="showPassword.set(!showPassword())"
+                  aria-label="Passwort anzeigen"
+                  [attr.aria-pressed]="showPassword()"
+                >
+                  <span class="icon" aria-hidden="true">{{
+                    showPassword() ? "visibility_off" : "visibility"
+                  }}</span>
+                </button>
+              </div>
+              <span class="hint" id="kw-auth-password-hint">Mindestens 6 Zeichen</span>
             </div>
-            <span class="hint">Mindestens 6 Zeichen</span>
-          </div>
-        }
-
-        @if (mode() === "login") {
-          <button class="btn sm forgot" type="button" (click)="switchMode('forgot')">
-            Passwort vergessen?
-          </button>
-        }
-
-        @if (info()) {
-          <div class="status-box success" role="status">{{ info() }}</div>
-        }
-        @if (error()) {
-          <div class="status-box error" role="alert">{{ error() }}</div>
-        }
-
-        <button class="btn primary lg" type="submit" [disabled]="busy() || f.invalid">
-          @if (busy()) {
-            <span class="spinner" aria-hidden="true"></span>
           }
-          {{ submitLabel() }}
-        </button>
-      </form>
+
+          @if (mode() === "login") {
+            <button class="btn sm forgot" type="button" (click)="switchMode('forgot')">
+              Passwort vergessen?
+            </button>
+          }
+
+          @if (info()) {
+            <div class="status-box success" role="status">{{ info() }}</div>
+          }
+          @if (error()) {
+            <div class="status-box error" role="alert">{{ error() }}</div>
+          }
+
+          <button class="btn primary lg" type="submit" [disabled]="busy() || f.invalid">
+            @if (busy()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            {{ submitLabel() }}
+          </button>
+        </form>
+      </div>
     </div>
   `,
   styles: `
@@ -286,6 +295,9 @@ export class AuthDialog {
   });
 
   protected readonly tabIndex = computed(() => (this.mode() === "register" ? 1 : 0));
+  protected readonly isTabMode = computed(
+    () => this.mode() === "login" || this.mode() === "register",
+  );
 
   protected onTabChange(index: number) {
     this.switchMode(index === 1 ? "register" : "login");

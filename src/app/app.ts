@@ -1,8 +1,11 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from "@angular/cdk/menu";
-import { Component, afterNextRender, computed, inject } from "@angular/core";
+import { LiveAnnouncer } from "@angular/cdk/a11y";
+import { DOCUMENT } from "@angular/common";
+import { Component, DestroyRef, afterNextRender, computed, inject } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router";
-import { filter, map } from "rxjs";
+import { filter, map, pairwise, startWith } from "rxjs";
 
 import { KursweltStore } from "./core/store";
 import { ToastHost } from "./ui/toast";
@@ -24,6 +27,9 @@ interface NavItem {
 export class App {
   protected readonly store = inject(KursweltStore);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -66,7 +72,47 @@ export class App {
   constructor() {
     // Runs on the server (SSR) and is served from the transfer cache during hydration.
     void this.store.loadCourses();
-    afterNextRender(() => this.store.init());
+    afterNextRender(() => {
+      this.store.init();
+      this.manageFocusOnNavigation();
+    });
+  }
+
+  /** With <base href="/"> a plain "#main" link would navigate to "/#main", so focus directly. */
+  protected skipToMain(event: Event) {
+    event.preventDefault();
+    const main = this.document.getElementById("main");
+    main?.focus();
+    main?.scrollIntoView();
+  }
+
+  /**
+   * Client-side navigation does not reload the page, so screen reader and keyboard users
+   * would stay on the clicked link. After each route change (path, not query/fragment),
+   * move focus to the new page's main heading (or <main>) and announce the page title.
+   */
+  private manageFocusOnNavigation() {
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
+        startWith(this.router.url.split(/[?#]/)[0]),
+        pairwise(),
+        filter(([prev, next]) => prev !== next),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        // Wait for the routed view (and a closing dialog's focus restore) to settle.
+        setTimeout(() => {
+          const main = this.document.getElementById("main");
+          if (!main) return;
+          const heading = main.querySelector<HTMLElement>("h1");
+          const target = heading ?? main;
+          if (heading && !heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+          target.focus({ preventScroll: true });
+          void this.announcer.announce(this.document.title, "polite");
+        }, 150);
+      });
   }
 
   protected isActive(path: string): boolean {

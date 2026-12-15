@@ -62,7 +62,7 @@ html.dark-theme {
   --kw-surface-2: #1a2540;
   --kw-surface-3: #243150;
   --kw-text: #f8fafc;
-  --kw-text-muted: #94a3b8;
+  --kw-text-muted: #a9b6c8;
   --kw-border: #334155;
   --kw-border-soft: #1f2b44;
   --kw-focus: #93c5fd;
@@ -112,6 +112,12 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--kw-focus);
   outline-offset: 2px;
+}
+
+// Headings / <main> that receive focus programmatically after navigation need no ring.
+h1[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus {
+  outline: none;
 }
 
 h1,
@@ -672,6 +678,11 @@ textarea.input {
     &:focus {
       outline: none;
       background: var(--kw-surface-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kw-focus);
+      outline-offset: -2px;
     }
 
     &.danger,

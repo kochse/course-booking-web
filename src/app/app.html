@@ -1,12 +1,13 @@
-<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<a class="skip-link" href="#main" (click)="skipToMain($event)">Zum Inhalt springen</a>
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a routerLink="/" class="brand" aria-label="KursWelt Startseite">
+    <a routerLink="/" class="brand">
       <span class="logo" aria-hidden="true">KW</span>
       <span class="brand-text">
         <strong>KursWelt</strong>
         <small>Workshops &amp; Live-Kurse</small>
+        <span class="cdk-visually-hidden">(Startseite)</span>
       </span>
     </a>
 
@@ -21,7 +22,8 @@
           >{{ item.icon }}</span
         >
         {{ item.label }} @if (item.badge) {
-        <span class="badge" [attr.aria-label]="item.badge + ' Einträge'">{{ item.badge }}</span>
+        <span class="badge" aria-hidden="true">{{ item.badge }}</span>
+        <span class="cdk-visually-hidden">({{ item.badge }} Einträge)</span>
         }
       </a>
       }
@@ -50,7 +52,12 @@
       </button>
 
       @if (store.authReady()) { @if (store.user(); as user) {
-      <button class="btn outline user-btn" type="button" [cdkMenuTriggerFor]="userMenu">
+      <button
+        class="btn outline user-btn"
+        type="button"
+        [cdkMenuTriggerFor]="userMenu"
+        [attr.aria-label]="'Benutzermenü: ' + user.name"
+      >
         <span class="icon" aria-hidden="true">account_circle</span>
         <span class="user-name">{{ user.name }}</span>
         <span class="icon sm" aria-hidden="true">expand_more</span>
@@ -117,10 +124,13 @@
         >{{ item.icon }}</span
       >
       @if (item.badge) {
-      <span class="badge">{{ item.badge }}</span>
+      <span class="badge" aria-hidden="true">{{ item.badge }}</span>
       }
     </span>
     <span class="label">{{ item.shortLabel }}</span>
+    @if (item.badge) {
+    <span class="cdk-visually-hidden">({{ item.badge }} Einträge)</span>
+    }
   </a>
   }
 </nav>

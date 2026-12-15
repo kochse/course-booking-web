@@ -7,7 +7,7 @@ import { KursweltStore } from "../core/store";
   template: `
     <div class="empty-state">
       <span class="icon" aria-hidden="true">lock</span>
-      <h3>Anmeldung erforderlich</h3>
+      <h2>Anmeldung erforderlich</h2>
       <p>{{ message() }}</p>
       <button class="btn primary" type="button" (click)="store.openAuthDialog()">
         <span class="icon" aria-hidden="true">login</span>

@@ -7,7 +7,7 @@ import { RouterLink } from "@angular/router";
   template: `
     <div class="empty-state">
       <span class="icon" aria-hidden="true">travel_explore</span>
-      <h3>Seite nicht gefunden</h3>
+      <h1>Seite nicht gefunden</h1>
       <p>Die angeforderte Seite existiert nicht (mehr).</p>
       <a class="btn primary" routerLink="/">Zurück zum Kurskatalog</a>
     </div>

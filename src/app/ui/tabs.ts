@@ -68,9 +68,15 @@ let nextTabsId = 0;
 export class Tabs {
   readonly tabs = input.required<string[]>();
   readonly label = input("");
+  /** Optional fixed id prefix, so a panel outside this component can reference the tabs. */
+  readonly idPrefix = input<string>();
   readonly selectedIndex = model(0);
 
-  private readonly uid = `kw-tabs-${nextTabsId++}`;
+  private readonly autoId = `kw-tabs-${nextTabsId++}`;
+
+  private get uid() {
+    return this.idPrefix() ?? this.autoId;
+  }
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>("tabButton");
 
   tabId(i: number) {

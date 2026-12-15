@@ -40,16 +40,22 @@ import { KursweltStore } from "../core/store";
         <div class="banner-row">
           <span class="rating-pill">
             <span class="icon sm filled star" aria-hidden="true">star</span>
-            {{ c.rating | number: "1.1-1" }} ({{ c.reviewCount }})
+            <span aria-hidden="true">{{ c.rating | number: "1.1-1" }} ({{ c.reviewCount }})</span>
+            <span class="cdk-visually-hidden"
+              >Bewertung {{ c.rating | number: "1.1-1" }} von 5,
+              {{ c.reviewCount }} Bewertungen</span
+            >
           </span>
-          <span class="price-pill">{{ c.priceEur }} €</span>
+          <span class="price-pill"
+            ><span class="cdk-visually-hidden">Preis </span>{{ c.priceEur }} €</span
+          >
         </div>
       </div>
 
       <div class="body">
-        <h3>
+        <h2 class="title">
           <a [routerLink]="['/course', c.id]" class="stretched">{{ c.title }}</a>
-        </h3>
+        </h2>
         <p class="subtitle">{{ c.subtitle }}</p>
         <p class="meta">
           <span class="icon sm" aria-hidden="true">person</span>{{ c.instructorName }}
@@ -180,7 +186,8 @@ import { KursweltStore } from "../core/store";
       gap: 8px;
       padding: 16px;
     }
-    h3 {
+    .title {
+      margin: 0;
       font-size: 16px;
       font-weight: 700;
     }
