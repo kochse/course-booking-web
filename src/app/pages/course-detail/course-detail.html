@@ -1,0 +1,220 @@
+@if (course(); as course) {
+<section
+  class="hero"
+  [style.background]="'linear-gradient(135deg, ' + course.accentStartHex + ', ' + course.accentEndHex + ')'"
+>
+  <div class="hero-top">
+    <a mat-flat-button routerLink="/" class="glass">
+      <mat-icon>arrow_back</mat-icon>
+      Zurück
+    </a>
+    <button mat-flat-button type="button" class="glass" (click)="store.toggleBookmark(course.id)">
+      <mat-icon [class.filled]="bookmarked()">bookmark</mat-icon>
+      {{ bookmarked() ? "Gemerkt" : "Merken" }}
+    </button>
+  </div>
+
+  <div class="pills">
+    <span>{{ course.category }}</span>
+    <span>{{ course.level }}</span>
+    <span>{{ course.format }}</span>
+  </div>
+  <h1>{{ course.title }}</h1>
+  <p class="hero-sub">{{ course.subtitle }}</p>
+  <div class="hero-meta">
+    <span
+      ><mat-icon class="filled star">star</mat-icon>{{ course.rating | number: "1.1-1" }} ({{
+      course.reviewCount }} Bewertungen)</span
+    >
+    <span><mat-icon>schedule</mat-icon>{{ course.durationLabel }}</span>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="left-col">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <div mat-card-avatar class="avatar">{{ instructorInitials() }}</div>
+        <mat-card-subtitle>Kursleitung</mat-card-subtitle>
+        <mat-card-title>{{ course.instructorName }}</mat-card-title>
+        <mat-card-subtitle>{{ course.instructorTitle }}</mat-card-subtitle>
+      </mat-card-header>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>Über diesen Kurs</h2>
+        <p class="description">{{ course.description }}</p>
+        <h3>Das erwartet dich</h3>
+        <ul class="highlights">
+          <li>
+            <mat-icon>check_circle</mat-icon>Live synchronisiert mit dem KursWelt Cloudflare-Backend
+          </li>
+          <li><mat-icon>check_circle</mat-icon>Praxisnahe Übungen &amp; persönliches Feedback</li>
+          <li>
+            <mat-icon>check_circle</mat-icon>Inklusive Kursunterlagen &amp; Teilnahmezertifikat
+          </li>
+        </ul>
+      </mat-card-content>
+    </mat-card>
+
+    @if (materials().length > 0) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>Kursunterlagen ({{ materials().length }})</h2>
+        <mat-list>
+          @for (mat of materials(); track mat.id) {
+          <mat-list-item>
+            <mat-icon matListItemIcon>description</mat-icon>
+            <span matListItemTitle>{{ mat.title }}</span>
+            <span matListItemLine
+              >{{ mat.fileName }} · {{ mat.sizeBytes / 1024 | number: "1.1-1" }} KB</span
+            >
+            <div matListItemMeta class="mat-meta">
+              @if (canDownloadMaterials()) {
+              <a mat-stroked-button [href]="materialUrl(mat)">
+                <mat-icon>download</mat-icon>
+                Download
+              </a>
+              } @else {
+              <span class="pill">Nach Buchung verfügbar</span>
+              }
+            </div>
+          </mat-list-item>
+          }
+        </mat-list>
+      </mat-card-content>
+    </mat-card>
+    }
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>Teilnehmer-Bewertungen ({{ reviews().length }})</h2>
+
+        @if (canReview()) {
+        <form class="review-form" (ngSubmit)="submitReview()">
+          <kw-star-rating [(value)]="myRating" />
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Wie hat dir der Kurs gefallen? (optional)</mat-label>
+            <textarea matInput name="comment" rows="2" [(ngModel)]="myComment"></textarea>
+          </mat-form-field>
+          @if (reviewError()) {
+          <div class="status-box error" role="alert">{{ reviewError() }}</div>
+          }
+          <div>
+            <button mat-flat-button type="submit" [disabled]="reviewBusy()">
+              {{ reviewBusy() ? "Speichere…" : "Bewertung speichern" }}
+            </button>
+          </div>
+        </form>
+        } @else {
+        <p class="muted">Bewertungen sind nach Abschluss deiner Teilnahme am Kurs möglich.</p>
+        } @if (reviews().length === 0) {
+        <p class="muted">Noch keine schriftlichen Bewertungen vorhanden.</p>
+        } @else {
+        <div class="reviews">
+          @for (rev of reviews(); track rev.id) {
+          <div class="review">
+            <div class="review-top">
+              <strong>{{ rev.authorName }}</strong>
+              <kw-star-rating size="small" [value]="rev.rating" [readonly]="true" />
+            </div>
+            @if (rev.comment) {
+            <p>{{ rev.comment }}</p>
+            }
+            <small class="muted">
+              <mat-icon>verified</mat-icon> Verifizierte Buchung · {{ rev.createdAt.slice(0, 10) }}
+            </small>
+          </div>
+          }
+        </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <aside class="right-col">
+    <mat-card appearance="outlined" class="booking-card">
+      <mat-card-content>
+        @if (store.authReady() && !store.user()) {
+        <div class="login-notice">
+          <mat-icon>info</mat-icon>
+          <div>
+            <strong>Login zum Buchen erforderlich</strong>
+            <p>
+              Melde dich an (Google, Benutzername &amp; Passwort oder Passkey), um einen Kursplatz
+              mit Stripe zu buchen.
+            </p>
+          </div>
+        </div>
+        }
+
+        <h2>Termin auswählen</h2>
+        <mat-radio-group
+          class="sessions"
+          aria-label="Termin"
+          [value]="selectedSessionId()"
+          (change)="selectedSessionId.set($event.value)"
+        >
+          @for (sess of course.sessions; track sess.id) { @let soldOut = sess.availableSeats === 0;
+          <div
+            class="session"
+            [class.selected]="selectedSession()?.id === sess.id && !soldOut"
+            [class.sold-out]="soldOut"
+          >
+            <mat-radio-button [value]="sess.id" [disabled]="soldOut">
+              <div class="session-label">
+                <strong>{{ sess.dateLabel }}</strong>
+                <small>{{ sess.timeLabel }} · {{ sess.location }}</small>
+              </div>
+            </mat-radio-button>
+            <span
+              class="pill"
+              [class.error]="soldOut"
+              [class.warning]="!soldOut && sess.availableSeats <= 3"
+              [class.success]="sess.availableSeats > 3"
+            >
+              {{ soldOut ? "Ausgebucht" : sess.availableSeats + " frei" }}
+            </span>
+            @if (soldOut) {
+            <button
+              mat-button
+              type="button"
+              class="waitlist"
+              (click)="store.joinWaitlist(course.id, sess.id)"
+            >
+              <mat-icon>notifications_active</mat-icon>
+              Auf Warteliste setzen (Mail bei freiem Platz)
+            </button>
+            }
+          </div>
+          }
+        </mat-radio-group>
+
+        <mat-divider />
+
+        <div class="cta">
+          <div>
+            <strong class="price">{{ course.priceEur }} €</strong>
+            <small class="muted">pro Person · inkl. MwSt.</small>
+          </div>
+          <button mat-flat-button type="button" [disabled]="!canBook()" (click)="openBooking()">
+            @if (canBook()) {
+            <mat-icon>{{ store.user() ? "shopping_cart_checkout" : "login" }}</mat-icon>
+            } {{ !canBook() ? "Ausgebucht" : store.user() ? "Platz buchen" : "Anmelden" }}
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </aside>
+</div>
+} @else if (!store.coursesLoaded() && !store.syncError()) {
+<div class="center-spinner"><mat-spinner diameter="44" aria-label="Lade Kursdetails" /></div>
+} @else {
+<div class="empty-state">
+  <mat-icon>search_off</mat-icon>
+  <h3>Kurs nicht gefunden</h3>
+  <p>{{ store.syncError() ?? "Dieser Kurs existiert nicht oder ist nicht mehr verfügbar." }}</p>
+  <a mat-flat-button routerLink="/">Zurück zum Katalog</a>
+</div>
+}

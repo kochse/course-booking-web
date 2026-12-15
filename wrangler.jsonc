@@ -1,9 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kurswelt-web",
-  "main": ".svelte-kit/cloudflare/_worker.js",
+  "main": "dist/kurswelt-web/server/server.mjs",
   "compatibility_date": "2026-12-05",
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public lets the SSR worker call the kurswelt-admin
+  // worker on workers.dev (same account) during server-side rendering.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": {
     "enabled": true,
     "traces": {
@@ -11,7 +13,7 @@
     },
   },
   "assets": {
-    "directory": ".svelte-kit/cloudflare",
+    "directory": "dist/kurswelt-web/browser",
     "binding": "ASSETS",
   },
 }

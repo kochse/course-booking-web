@@ -1,0 +1,102 @@
+<section class="hero">
+  <div>
+    <h1>Entdecke praxisnahe Workshops &amp; Live-Kurse</h1>
+    <p>Buche deinen nächsten Kursplatz direkt online und bezahle sicher mit Stripe.</p>
+  </div>
+  <button mat-flat-button type="button" class="ai-button" (click)="openAdvisor()">
+    <mat-icon>auto_awesome</mat-icon>
+    KI-Kursberater fragen
+  </button>
+</section>
+
+@if (store.syncError()) {
+<div class="status-box error banner" role="alert">
+  <mat-icon>cloud_off</mat-icon>
+  <span>{{ store.syncError() }}</span>
+  <button mat-button type="button" (click)="store.refresh()">Erneut laden</button>
+</div>
+}
+
+<section class="filters" aria-label="Filter">
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Kurse oder Themen suchen…</mat-label>
+    <input
+      matInput
+      type="search"
+      name="search"
+      [ngModel]="store.searchQuery()"
+      (ngModelChange)="store.searchQuery.set($event)"
+    />
+    @if (store.searchQuery()) {
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      aria-label="Suche löschen"
+      (click)="store.searchQuery.set('')"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+    }
+  </mat-form-field>
+
+  <mat-chip-listbox
+    class="chip-row"
+    aria-label="Kategorie"
+    [value]="store.selectedCategory()"
+    (change)="onCategoryChange($event)"
+  >
+    @for (cat of categories; track cat) {
+    <mat-chip-option [value]="cat" [selectable]="store.selectedCategory() !== cat">
+      {{ cat }}
+    </mat-chip-option>
+    }
+  </mat-chip-listbox>
+
+  <div class="row">
+    <mat-chip-listbox
+      class="chip-row"
+      aria-label="Format"
+      [value]="store.selectedFormat()"
+      (change)="onFormatChange($event)"
+    >
+      @for (fmt of formats; track fmt) {
+      <mat-chip-option [value]="fmt">{{ fmt }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+    <mat-slide-toggle
+      [checked]="store.onlyAvailable()"
+      (change)="store.onlyAvailable.set($event.checked)"
+    >
+      Nur freie Plätze
+    </mat-slide-toggle>
+  </div>
+
+  <div class="result-bar">
+    <span>{{ store.filteredCourses().length }} Kurse gefunden</span>
+    @if (store.hasActiveFilters()) {
+    <button mat-button type="button" (click)="store.clearFilters()">
+      <mat-icon>filter_alt_off</mat-icon>
+      Filter zurücksetzen
+    </button>
+    }
+  </div>
+</section>
+
+@if (!store.coursesLoaded() && store.loading()) {
+<div class="center-spinner"><mat-spinner diameter="44" /></div>
+} @else if (store.filteredCourses().length === 0) {
+<div class="empty-state">
+  <mat-icon>search_off</mat-icon>
+  <h3>Keine passenden Kurse gefunden</h3>
+  <p>Passe deine Suche oder die aktiven Filter an, um weitere Workshops zu entdecken.</p>
+  <button mat-flat-button type="button" (click)="store.clearFilters()">Alle Kurse anzeigen</button>
+</div>
+} @else {
+<div class="card-grid">
+  @for (course of store.filteredCourses(); track course.id) {
+  <kw-course-card [course]="course" />
+  }
+</div>
+}

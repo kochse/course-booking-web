@@ -1,0 +1,109 @@
+<mat-toolbar class="topbar">
+  <div class="topbar-inner">
+    <a routerLink="/" class="brand" aria-label="KursWelt Startseite">
+      <span class="logo">KW</span>
+      <span class="brand-text">
+        <strong>KursWelt</strong>
+        <small>Workshops &amp; Live-Kurse</small>
+      </span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Hauptnavigation">
+      @for (item of navItems(); track item.path) {
+      <a mat-button [routerLink]="item.path" [class.active]="isActive(item.path)">
+        <mat-icon
+          [matBadge]="item.badge"
+          [matBadgeHidden]="!item.badge"
+          matBadgeSize="small"
+          aria-hidden="false"
+          >{{ item.icon }}</mat-icon
+        >
+        {{ item.label }}
+      </a>
+      }
+    </nav>
+
+    <div class="actions">
+      <button
+        mat-icon-button
+        type="button"
+        (click)="store.refresh()"
+        matTooltip="Kurse aktualisieren"
+        aria-label="Kurse aktualisieren"
+      >
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        (click)="store.toggleTheme()"
+        matTooltip="Hell-/Dunkelmodus umschalten"
+        aria-label="Hell-/Dunkelmodus umschalten"
+      >
+        <mat-icon>{{ store.darkMode() ? "light_mode" : "dark_mode" }}</mat-icon>
+      </button>
+
+      @if (store.authReady()) { @if (store.user(); as user) {
+      <button mat-stroked-button type="button" class="user-btn" [matMenuTriggerFor]="userMenu">
+        <mat-icon>account_circle</mat-icon>
+        <span class="user-name">{{ user.name }}</span>
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="menu-header">
+          <strong>{{ user.name }}</strong>
+          <small>{{ user.email }}</small>
+        </div>
+        <mat-divider />
+        <a mat-menu-item routerLink="/account">
+          <mat-icon>manage_accounts</mat-icon>
+          <span>Konto &amp; Passkeys</span>
+        </a>
+        <a mat-menu-item routerLink="/bookings">
+          <mat-icon>confirmation_number</mat-icon>
+          <span>Meine Buchungen</span>
+        </a>
+        <mat-divider />
+        <button mat-menu-item type="button" (click)="store.signOut()">
+          <mat-icon>logout</mat-icon>
+          <span>Abmelden</span>
+        </button>
+      </mat-menu>
+      } @else {
+      <button mat-flat-button type="button" (click)="store.openAuthDialog()">
+        <mat-icon>login</mat-icon>
+        Anmelden
+      </button>
+      } } @else {
+      <span class="auth-placeholder" aria-hidden="true"></span>
+      }
+    </div>
+  </div>
+</mat-toolbar>
+
+<div class="progress-slot">
+  @if (store.loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Lade Daten" />
+  }
+</div>
+
+<main class="main-content">
+  <router-outlet />
+</main>
+
+<nav class="bottom-nav" aria-label="Navigation">
+  @for (item of navItems(); track item.path) {
+  <a [routerLink]="item.path" [class.active]="isActive(item.path)">
+    <span class="indicator">
+      <mat-icon
+        [class.filled]="isActive(item.path)"
+        [matBadge]="item.badge"
+        [matBadgeHidden]="!item.badge"
+        matBadgeSize="small"
+        aria-hidden="false"
+        >{{ item.icon }}</mat-icon
+      >
+    </span>
+    <span class="label">{{ item.shortLabel }}</span>
+  </a>
+  }
+</nav>

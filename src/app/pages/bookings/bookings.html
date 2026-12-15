@@ -1,0 +1,124 @@
+<header class="page-header">
+  <h1>Meine Buchungen</h1>
+  <p>Alle gebuchten Kurse, Tickets und Termine im Überblick</p>
+</header>
+
+@if (!store.authReady()) {
+<div class="center-spinner"><mat-spinner diameter="44" /></div>
+} @else if (!store.user()) {
+<kw-login-required
+  message="Melde dich an (Google, Benutzername & Passwort oder Passkey), um deine persönlichen Buchungen und Tickets einzusehen."
+/>
+} @else {
+<mat-button-toggle-group
+  class="filter"
+  aria-label="Buchungen filtern"
+  hideSingleSelectionIndicator
+  [value]="filter()"
+  (change)="filter.set($event.value)"
+>
+  @for (f of filters; track f) {
+  <mat-button-toggle [value]="f">{{ f }}</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+@if (filteredBookings().length === 0) {
+<div class="empty-state">
+  <mat-icon>confirmation_number</mat-icon>
+  <h3>Noch keine Buchungen</h3>
+  <p>Entdecke spannende Workshops im Kurskatalog und sichere dir deinen nächsten Platz.</p>
+  <a mat-flat-button routerLink="/">Kurse entdecken</a>
+</div>
+} @else {
+<div class="card-grid">
+  @for (b of filteredBookings(); track b.id) { @let confirmed = b.status === "BESTAETIGT";
+  <mat-card appearance="outlined" class="booking" [class.cancelled]="b.status === 'STORNIERT'">
+    <mat-card-content>
+      <div class="top">
+        <div class="pills">
+          <span
+            class="pill"
+            [class.success]="confirmed"
+            [class.warning]="b.status === 'AUSSTEHEND'"
+            [class.error]="b.status === 'STORNIERT'"
+            >{{ statusLabel(b) }}</span
+          >
+          <span class="pill" [class.primary]="isPaid(b)">{{ paymentLabel(b) }}</span>
+        </div>
+        <strong class="code">{{ b.bookingCode }}</strong>
+      </div>
+
+      <a [routerLink]="['/course', b.courseId]" class="title-link">
+        <h3>{{ b.courseTitle }}</h3>
+      </a>
+      <p class="meta"><mat-icon>event</mat-icon>{{ b.sessionDateLabel }}</p>
+      @if (b.sessionLocation) {
+      <p class="meta"><mat-icon>location_on</mat-icon>{{ b.sessionLocation }}</p>
+      }
+      <p class="meta">
+        <mat-icon>group</mat-icon>{{ b.participantName }} ({{ b.participantEmail }}) · {{
+        seatLabel(b.seatCount) }}
+      </p>
+      @if (b.notes) {
+      <div class="note">Notiz: {{ b.notes }}</div>
+      }
+    </mat-card-content>
+
+    <mat-divider />
+
+    <mat-card-actions class="footer">
+      <div class="price">
+        <strong>{{ b.totalPriceEur }} €</strong>
+        <small class="muted">{{ b.bookedAtLabel }}</small>
+      </div>
+      @if (confirmed) {
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="openTicket(b)">
+          <mat-icon>qr_code_2</mat-icon>
+          Ticket
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [matMenuTriggerFor]="more"
+          aria-label="Weitere Aktionen"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #more="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="openReview(b)">
+            <mat-icon>star</mat-icon>
+            <span>Bewerten</span>
+          </button>
+          @if (alternativeSessions(b).length > 0) {
+          <button mat-menu-item type="button" (click)="openReschedule(b)">
+            <mat-icon>event_repeat</mat-icon>
+            <span>Umbuchen</span>
+          </button>
+          }
+          <mat-divider />
+          <a mat-menu-item [href]="docUrl(b, 'certificate.pdf')">
+            <mat-icon>workspace_premium</mat-icon>
+            <span>Zertifikat (PDF)</span>
+          </a>
+          <a mat-menu-item [href]="docUrl(b, 'invoice.pdf')">
+            <mat-icon>receipt_long</mat-icon>
+            <span>Rechnung (PDF)</span>
+          </a>
+          <a mat-menu-item [href]="docUrl(b, 'calendar.ics')">
+            <mat-icon>calendar_add_on</mat-icon>
+            <span>Kalender (.ics)</span>
+          </a>
+          <mat-divider />
+          <button mat-menu-item type="button" class="danger" (click)="cancel(b)">
+            <mat-icon>cancel</mat-icon>
+            <span>Stornieren</span>
+          </button>
+        </mat-menu>
+      </div>
+      }
+    </mat-card-actions>
+  </mat-card>
+  }
+</div>
+} }

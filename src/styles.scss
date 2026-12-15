@@ -1,0 +1,187 @@
+@use "@angular/material" as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: (
+        plain-family: "Inter, Roboto, sans-serif",
+        brand-family: "Inter, Roboto, sans-serif",
+      ),
+      density: 0,
+    )
+  );
+
+  // App-specific status colors on top of the Material system tokens.
+  --kw-success: light-dark(#15803d, #4ade80);
+  --kw-success-bg: light-dark(#dcfce7, #052e16);
+  --kw-warning: light-dark(#92400e, #fcd34d);
+  --kw-warning-bg: light-dark(#fef3c7, #78350f);
+  --kw-error: var(--mat-sys-error);
+  --kw-error-bg: var(--mat-sys-error-container);
+  --kw-stripe: #635bff;
+  --kw-max-width: 1120px;
+}
+
+html.dark-theme {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.material-symbols-outlined.filled {
+  font-variation-settings: "FILL" 1;
+}
+
+// ----- Shared page building blocks -----
+
+.page-header {
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+    font-weight: 800;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.empty-state {
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: 24px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  > mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    color: var(--mat-sys-primary);
+  }
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-large);
+    color: var(--mat-sys-on-surface);
+  }
+
+  p {
+    margin: 0 0 8px;
+    max-width: 480px;
+  }
+}
+
+.status-box {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font: var(--mat-sys-label-large);
+
+  &.error {
+    background: var(--kw-error-bg);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &.success {
+    background: var(--kw-success-bg);
+    color: var(--kw-success);
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+
+  &.success {
+    background: var(--kw-success-bg);
+    color: var(--kw-success);
+  }
+
+  &.warning {
+    background: var(--kw-warning-bg);
+    color: var(--kw-warning);
+  }
+
+  &.error {
+    background: var(--kw-error-bg);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &.primary {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.center-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.stripe-button.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--kw-stripe);
+  --mat-button-filled-label-text-color: #fff;
+}
+
+.ai-button.mat-mdc-unelevated-button:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+  --mat-button-filled-label-text-color: #fff;
+}

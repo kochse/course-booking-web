@@ -1,10 +1,10 @@
 # Dependencies
 node_modules/
 
-# SvelteKit & build outputs
-.svelte-kit/
-build/
+# Angular & build outputs
+.angular/
 dist/
+build/
 .deploy/
 .wrangler/
 

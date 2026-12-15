@@ -1,0 +1,161 @@
+<header class="page-header">
+  <h1>Dozenten-Portal</h1>
+  <p>Verwalte deine Kurse, Teilnehmerlisten, Check-ins und Kursunterlagen (Cloudflare R2)</p>
+</header>
+
+@if (!store.authReady() || (store.user() && loading())) {
+<div class="center-spinner"><mat-spinner diameter="44" aria-label="Lade Dozenten-Portal" /></div>
+} @else if (!store.user()) {
+<kw-login-required
+  message="Melde dich mit deiner Dozenten-E-Mail an, um deine Kurse und Teilnehmenden zu verwalten."
+/>
+} @else if (error()) {
+<div class="empty-state">
+  <mat-icon>block</mat-icon>
+  <h3>Kein Dozenten-Zugriff</h3>
+  <p>{{ error() }}</p>
+</div>
+} @else {
+<div class="kpis">
+  <mat-card appearance="outlined" class="kpi">
+    <mat-icon>school</mat-icon>
+    <span>Meine Kurse</span>
+    <strong>{{ courses().length }}</strong>
+  </mat-card>
+  <mat-card appearance="outlined" class="kpi">
+    <mat-icon>confirmation_number</mat-icon>
+    <span>Aktive Buchungen</span>
+    <strong>{{ bookings().length }}</strong>
+  </mat-card>
+  <mat-card appearance="outlined" class="kpi">
+    <mat-icon>how_to_reg</mat-icon>
+    <span>Eingecheckt</span>
+    <strong class="success">{{ checkedInCount() }}</strong>
+  </mat-card>
+  <mat-card appearance="outlined" class="kpi">
+    <mat-icon>reviews</mat-icon>
+    <span>Bewertungen</span>
+    <strong>{{ reviews().length }}</strong>
+  </mat-card>
+</div>
+
+<form class="checkin" (ngSubmit)="checkIn(checkInCode(), true)">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-icon matPrefix>qr_code_scanner</mat-icon>
+    <mat-label>Ticket-Code einchecken</mat-label>
+    <input matInput name="code" placeholder="z. B. KW-7197" [(ngModel)]="checkInCode" />
+    <mat-hint>Oder mobil per QR-Scanner in der App</mat-hint>
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="checkInBusy() || !checkInCode().trim()">
+    <mat-icon>check</mat-icon>
+    {{ checkInBusy() ? "Prüfe…" : "Einchecken" }}
+  </button>
+</form>
+
+<mat-tab-group mat-stretch-tabs="false" animationDuration="150ms">
+  <mat-tab [label]="'Meine Kurse (' + courses().length + ')'">
+    <div class="card-grid tab-body">
+      @for (c of courses(); track c.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="top">
+            <span class="pill">{{ c.category }} · {{ c.format }}</span>
+            <strong class="price">{{ c.priceEur }} €</strong>
+          </div>
+          <h3>{{ c.title }}</h3>
+          <p class="muted">{{ c.subtitle }}</p>
+          <div class="sessions">
+            @for (s of c.sessions; track s.id) {
+            <div class="sess-row">
+              <span>{{ s.dateLabel }} · {{ s.timeLabel }}</span>
+              <strong>{{ s.availableSeats }}/{{ s.totalSeats }} frei</strong>
+            </div>
+            }
+          </div>
+        </mat-card-content>
+        <mat-card-actions>
+          <button mat-button type="button" (click)="exportCsv(c)">
+            <mat-icon>download</mat-icon>
+            Teilnehmer CSV ({{ bookingCount(c.id) }})
+          </button>
+          <button mat-button type="button" (click)="openMaterials(c)">
+            <mat-icon>folder</mat-icon>
+            Unterlagen (R2)
+          </button>
+        </mat-card-actions>
+      </mat-card>
+      } @empty {
+      <div class="empty-state">Dir sind aktuell keine Kurse zugeordnet.</div>
+      }
+    </div>
+  </mat-tab>
+
+  <mat-tab [label]="'Teilnehmende (' + bookings().length + ')'">
+    <div class="tab-body">
+      @if (bookings().length === 0) {
+      <div class="empty-state">Aktuell keine aktiven Buchungen für deine Kurse.</div>
+      } @else {
+      <div class="card-grid">
+        @for (b of bookings(); track b.id) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <div class="top">
+              <span class="pill" [class.success]="b.checkedInAt">
+                {{ b.checkedInAt ? "✓ Eingecheckt" : "Offen" }}
+              </span>
+              <strong class="code">{{ b.bookingCode }}</strong>
+            </div>
+            <h3>{{ b.courseTitle }}</h3>
+            <p class="muted">{{ b.sessionDateLabel }}</p>
+            <p class="muted">
+              <strong>{{ b.participantName }}</strong> ({{ b.participantEmail }}) · {{
+              seatLabel(b.seatCount) }}
+            </p>
+          </mat-card-content>
+          <mat-card-actions>
+            @if (b.checkedInAt) {
+            <button mat-stroked-button type="button" (click)="checkIn(b.id, false)">
+              <mat-icon>undo</mat-icon>
+              Check-in entfernen
+            </button>
+            } @else {
+            <button mat-flat-button type="button" (click)="checkIn(b.id, true)">
+              <mat-icon>how_to_reg</mat-icon>
+              Einchecken
+            </button>
+            }
+          </mat-card-actions>
+        </mat-card>
+        }
+      </div>
+      }
+    </div>
+  </mat-tab>
+
+  <mat-tab [label]="'Bewertungen (' + reviews().length + ')'">
+    <div class="tab-body">
+      @if (reviews().length === 0) {
+      <div class="empty-state">Noch keine Bewertungen für deine Kurse vorhanden.</div>
+      } @else {
+      <div class="card-grid">
+        @for (r of reviews(); track r.id) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <div class="top">
+              <kw-star-rating size="small" [value]="r.rating" [readonly]="true" />
+              <small class="muted">{{ r.createdAt.slice(0, 10) }}</small>
+            </div>
+            <h3>{{ r.courseTitle }}</h3>
+            <p class="muted">{{ r.authorName }} ({{ r.authorEmail }})</p>
+            @if (r.comment) {
+            <p class="comment">„{{ r.comment }}“</p>
+            }
+          </mat-card-content>
+        </mat-card>
+        }
+      </div>
+      }
+    </div>
+  </mat-tab>
+</mat-tab-group>
+}

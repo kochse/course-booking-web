@@ -1,0 +1,228 @@
+<header class="page-header">
+  <h1>Kontoverwaltung &amp; Passkeys</h1>
+  <p>Verwalte dein Profil, Passwort, Passkeys und aktive Sitzungen</p>
+</header>
+
+@if (!store.authReady() || (store.user() && loading() && !overview())) {
+<div class="center-spinner"><mat-spinner diameter="44" aria-label="Lade Kontodaten" /></div>
+} @else if (!store.user()) {
+<kw-login-required message="Melde dich an, um dein Konto und deine Passkeys zu verwalten." />
+} @else if (overview(); as ov) {
+<div class="grid">
+  <!-- Profil -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>person</mat-icon>
+      <mat-card-title>Profil</mat-card-title>
+      <mat-card-subtitle>{{ ov.user.email }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <button
+        mat-button
+        type="button"
+        class="verify"
+        (click)="requestEmailVerification()"
+        [disabled]="verifyBusy()"
+      >
+        <mat-icon>mark_email_read</mat-icon>
+        {{ verifyBusy() ? "Sende…" : "E-Mail bestätigen" }}
+      </button>
+      <form #pf="ngForm" class="form-stack" (ngSubmit)="saveProfile()">
+        <mat-form-field>
+          <mat-label>Vollständiger Name</mat-label>
+          <input matInput name="name" required minlength="2" [(ngModel)]="name" />
+        </mat-form-field>
+        @if (ov.user.hasPassword) {
+        <mat-form-field>
+          <mat-label>Benutzername</mat-label>
+          <input matInput name="username" minlength="3" [(ngModel)]="username" />
+        </mat-form-field>
+        } @if (profileError()) {
+        <div class="status-box error" role="alert">{{ profileError() }}</div>
+        }
+        <div>
+          <button mat-flat-button type="submit" [disabled]="profileBusy() || pf.invalid">
+            {{ profileBusy() ? "Speichere…" : "Profil speichern" }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Benachrichtigungen -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>notifications</mat-icon>
+      <mat-card-title>Benachrichtigungen ({{ unreadCount() }} ungelesen)</mat-card-title>
+      <mat-card-subtitle
+        >Buchungsbestätigungen, Wartelisten-Updates &amp; Kurs-Erinnerungen</mat-card-subtitle
+      >
+    </mat-card-header>
+    <mat-card-content>
+      @if (notifications().length === 0) {
+      <p class="sub-empty">Aktuell keine Benachrichtigungen vorhanden.</p>
+      } @else {
+      <div class="notifications">
+        @for (n of notifications(); track n.id) {
+        <div class="notification" [class.unread]="!n.read">
+          <strong>{{ n.title }}</strong>
+          <p>{{ n.body }}</p>
+          <small class="muted">{{ n.createdAt.slice(0, 16).replace("T", " ") }}</small>
+        </div>
+        }
+      </div>
+      }
+    </mat-card-content>
+    @if (unreadCount() > 0) {
+    <mat-card-actions align="end">
+      <button mat-button type="button" (click)="markNotificationsRead()">
+        <mat-icon>done_all</mat-icon>
+        Alle gelesen
+      </button>
+    </mat-card-actions>
+    }
+  </mat-card>
+
+  <!-- Passkeys -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>passkey</mat-icon>
+      <mat-card-title>Passkey-Manager</mat-card-title>
+      <mat-card-subtitle
+        >Schnelle, sichere Anmeldung mit Face ID, Touch ID oder
+        Sicherheitsschlüssel</mat-card-subtitle
+      >
+    </mat-card-header>
+    <mat-card-content>
+      @if (ov.passkeys.length === 0) {
+      <p class="sub-empty">
+        Noch kein Passkey eingerichtet. Füge dieses Gerät hinzu, um dich ohne Passwort anzumelden.
+      </p>
+      } @else {
+      <mat-list>
+        @for (pk of ov.passkeys; track pk.id) {
+        <mat-list-item>
+          <mat-icon matListItemIcon>key</mat-icon>
+          <span matListItemTitle>{{ pk.deviceName }}</span>
+          <span matListItemLine>Hinzugefügt am {{ pk.createdAt.slice(0, 10) }}</span>
+          <button
+            mat-icon-button
+            matListItemMeta
+            type="button"
+            class="danger-icon"
+            (click)="removePasskey(pk.id)"
+            aria-label="Passkey entfernen"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </mat-list-item>
+        }
+      </mat-list>
+      }
+    </mat-card-content>
+    <mat-card-actions align="end">
+      <button mat-flat-button type="button" (click)="addPasskey()" [disabled]="passkeyBusy()">
+        <mat-icon>add</mat-icon>
+        {{ passkeyBusy() ? "Startet…" : "Passkey hinzufügen" }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <!-- Passwort -->
+  @if (!ov.user.isAdmin) {
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>password</mat-icon>
+      <mat-card-title
+        >{{ ov.user.hasPassword ? "Passwort ändern" : "Passwort festlegen" }}</mat-card-title
+      >
+      <mat-card-subtitle>
+        {{ ov.user.hasPassword ? "Aktualisiere dein Passwort für den Login mit Benutzername &
+        Passwort." : "Optional: Lege Benutzername & Passwort zusätzlich zu deinem Google-Login
+        fest." }}
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form #pwf="ngForm" class="form-stack" (ngSubmit)="savePassword()">
+        @if (ov.user.hasPassword) {
+        <mat-form-field>
+          <mat-label>Aktuelles Passwort</mat-label>
+          <input
+            matInput
+            type="password"
+            name="current"
+            required
+            autocomplete="current-password"
+            [(ngModel)]="currentPassword"
+          />
+        </mat-form-field>
+        } @else {
+        <mat-form-field>
+          <mat-label>Gewünschter Benutzername</mat-label>
+          <input
+            matInput
+            name="newUsername"
+            required
+            minlength="3"
+            placeholder="z. B. max.muster"
+            [(ngModel)]="newUsername"
+          />
+        </mat-form-field>
+        }
+        <mat-form-field>
+          <mat-label>Neues Passwort</mat-label>
+          <input
+            matInput
+            type="password"
+            name="newPassword"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            [(ngModel)]="newPassword"
+          />
+          <mat-hint>Mindestens 6 Zeichen</mat-hint>
+        </mat-form-field>
+        @if (pwError()) {
+        <div class="status-box error" role="alert">{{ pwError() }}</div>
+        }
+        <div>
+          <button mat-flat-button type="submit" [disabled]="pwBusy() || pwf.invalid">
+            {{ pwBusy() ? "Speichere…" : "Passwort speichern" }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+  }
+
+  <!-- Sitzungen -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>devices</mat-icon>
+      <mat-card-title>Aktive Sitzungen</mat-card-title>
+      <mat-card-subtitle>
+        Aktuell sind {{ ov.activeSessionsCount }} Sitzung(en) für dein Konto aktiv.
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-actions class="session-actions">
+      <button mat-stroked-button type="button" (click)="logoutOthers()">
+        <mat-icon>phonelink_erase</mat-icon>
+        Alle anderen Geräte abmelden
+      </button>
+      <button mat-button type="button" class="danger" (click)="store.signOut()">
+        <mat-icon>logout</mat-icon>
+        Auf diesem Gerät abmelden
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>
+} @else {
+<div class="empty-state">
+  <mat-icon>error</mat-icon>
+  <h3>Kontodaten konnten nicht geladen werden</h3>
+  <p>Deine Sitzung ist evtl. abgelaufen. Bitte melde dich erneut an.</p>
+  <button mat-flat-button type="button" (click)="store.signOut(); store.openAuthDialog()">
+    Erneut anmelden
+  </button>
+</div>
+}

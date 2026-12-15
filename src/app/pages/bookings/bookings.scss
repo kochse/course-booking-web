@@ -1,0 +1,99 @@
+.filter {
+  margin-bottom: 18px;
+}
+
+.booking {
+  display: flex;
+  flex-direction: column;
+
+  &.cancelled {
+    opacity: 0.75;
+  }
+
+  mat-card-content {
+    flex: 1;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.code {
+  font-family: ui-monospace, monospace;
+  color: var(--mat-sys-primary);
+}
+
+.title-link h3 {
+  margin: 12px 0 8px;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.meta {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+}
+
+.note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container);
+  font: var(--mat-sys-body-small);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 8px 8px 16px;
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font: var(--mat-sys-title-medium);
+    font-weight: 800;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.danger {
+  color: var(--mat-sys-error);
+
+  mat-icon {
+    color: var(--mat-sys-error);
+  }
+}
