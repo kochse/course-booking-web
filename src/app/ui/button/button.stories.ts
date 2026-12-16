@@ -8,10 +8,17 @@ const meta = preview
   .meta({
     component: KwButton,
     tags: ["autodocs"],
-    args: { label: "Platz buchen", disabled: false, click: fn() },
+    args: {
+      label: "Platz buchen",
+      variant: "primary",
+      size: "lg",
+      block: false,
+      disabled: false,
+      click: fn(),
+    },
     render: (args) => ({
       props: args,
-      template: `<button kwButton type="button" [disabled]="disabled" (click)="click()">{{ label }}</button>`,
+      template: `<button kwButton type="button" [variant]="variant" [size]="size" [block]="block" [disabled]="disabled" (click)="click()">{{ label }}</button>`,
     }),
   });
 
@@ -47,4 +54,32 @@ export const AsLink = meta.story({
       "#bookings",
     );
   },
+});
+
+export const AiGradient = meta.story({
+  args: { label: "✨  KI-Kursberater fragen", variant: "ai", size: "sm", block: true },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /KI-Kursberater fragen/ }));
+    await expect(args.click).toHaveBeenCalledOnce();
+  },
+});
+
+export const TonalOutline = meta.story({
+  args: { label: "Anmelden", variant: "tonal-outline", size: "sm", block: true },
+});
+
+export const Tonal = meta.story({
+  args: { label: "Mit Passkey anmelden", variant: "tonal", size: "md", block: true },
+});
+
+export const Outline = meta.story({
+  args: { label: "G   Mit Google fortfahren", variant: "outline", size: "md", block: true },
+});
+
+export const DangerOutline = meta.story({
+  args: { label: "Stornieren", variant: "danger-outline", size: "xs" },
+});
+
+export const BlockSubmit = meta.story({
+  args: { label: "Mit Passwort anmelden", size: "xl", block: true },
 });

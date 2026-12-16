@@ -36,6 +36,12 @@
   --kw-stripe: #635bff;
   --kw-stripe-hover: #5248f0;
   --kw-star: #f59e0b;
+  --kw-primary-container: #dbeafe;
+  --kw-ai-gradient: linear-gradient(90deg, #1d4ed8, #7c3aed);
+  --kw-ai-soft: #ede9fe;
+  --kw-on-ai-soft: #5b21b6;
+  --kw-badge-bg: #dc2626;
+  --kw-on-badge: #ffffff;
 
   --kw-radius-sm: 8px;
   --kw-radius: 12px;
@@ -72,6 +78,11 @@ html.dark-theme {
   --kw-warning-bg: #78350f;
   --kw-error: #fca5a5;
   --kw-error-bg: #7f1d1d;
+  --kw-primary-container: #1e3a5f;
+  --kw-ai-soft: #2e1065;
+  --kw-on-ai-soft: #ddd6fe;
+  --kw-badge-bg: #fca5a5;
+  --kw-on-badge: #0b1120;
   --kw-shadow: 0 2px 10px rgb(0 0 0 / 30%);
   --kw-shadow-lg: 0 18px 48px rgb(0 0 0 / 55%);
 }

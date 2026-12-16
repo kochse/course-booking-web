@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
 /**
  * Category or format filter chip.
- * Figma: Chip/Selected (node 1:82) and Chip/Default (node 1:84).
+ * Figma: Chip/Selected (node 1:82) and Chip/Default (node 1:84); the
+ * `suggestion` variant is the prompt chip of the KI-Kursberater screen.
  *
  * Use it standalone with `selected` (toggle button), or inside an
  * `ngpToggleGroup` as `ngpToggleGroupItem`, which sets `data-selected` itself.
@@ -15,6 +16,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
     type: "button",
     "[attr.data-selected]": "selected() ? '' : null",
     "[attr.aria-pressed]": "selected() === undefined ? null : selected()",
+    "[attr.data-variant]": "variant()",
   },
   template: `<span class="check" aria-hidden="true">✓</span><ng-content />`,
   styles: `
@@ -52,6 +54,15 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
       opacity: 0.5;
       cursor: not-allowed;
     }
+    :host([data-variant="suggestion"]) {
+      padding: 6px 10px;
+      background: var(--kw-surface-2);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    :host([data-variant="suggestion"]:hover) {
+      background: var(--kw-surface-3);
+    }
     .check {
       display: none;
     }
@@ -63,4 +74,5 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 export class KwChip {
   /** Selected state for a standalone chip; leave unset inside an ngpToggleGroup. */
   readonly selected = input<boolean | undefined>(undefined);
+  readonly variant = input<"filter" | "suggestion">("filter");
 }

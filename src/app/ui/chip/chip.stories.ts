@@ -8,10 +8,10 @@ import { KwChip } from "./chip";
 const meta = preview.type<{ args: { label: string; click: () => void } }>().meta({
   component: KwChip,
   tags: ["autodocs"],
-  args: { label: "Entwicklung", selected: false, click: fn() },
+  args: { label: "Entwicklung", variant: "filter", selected: false, click: fn() },
   render: (args) => ({
     props: args,
-    template: `<button kwChip [selected]="selected" (click)="click()">{{ label }}</button>`,
+    template: `<button kwChip [variant]="variant" [selected]="selected" (click)="click()">{{ label }}</button>`,
   }),
 });
 
@@ -64,3 +64,13 @@ export const InToggleGroup = meta
       await expect(all).not.toHaveAttribute("data-selected");
     },
   });
+
+export const Suggestion = meta.story({
+  args: { label: "Mobile-Apps", variant: "suggestion", selected: undefined },
+  play: async ({ args, canvas, userEvent }) => {
+    const chip = canvas.getByRole("button", { name: "Mobile-Apps" });
+    await expect(chip).not.toHaveAttribute("aria-pressed");
+    await userEvent.click(chip);
+    await expect(args.click).toHaveBeenCalledOnce();
+  },
+});
